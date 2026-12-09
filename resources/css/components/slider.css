@@ -1,0 +1,47 @@
+/* ==========================================================================
+   LazyUI Slider Component Styles
+   ========================================================================== */
+
+.lazy-slider-fill {
+    background-color: var(--accent-primary);
+}
+
+[data-lazy-slider][data-invalid] .lazy-slider-fill {
+    background-color: var(--status-danger);
+}
+
+.lazy-slider-thumb {
+    background-color: var(--bg-card, #ffffff);
+    border: 2px solid var(--accent-primary);
+    box-shadow: 0 1px 4px light-dark(rgb(9 9 11 / 0.16), rgb(0 0 0 / 0.5));
+}
+
+[data-lazy-slider][data-invalid] .lazy-slider-thumb {
+    border-color: var(--status-danger);
+}
+
+.lazy-slider-thumb:focus-visible,
+.lazy-slider-thumb[data-dragging="true"] {
+    box-shadow:
+        0 0 0 4px color-mix(in oklab, var(--accent-primary) 18%, transparent),
+        0 1px 4px light-dark(rgb(9 9 11 / 0.16), rgb(0 0 0 / 0.5));
+}
+
+[data-lazy-slider][data-invalid] .lazy-slider-thumb:focus-visible,
+[data-lazy-slider][data-invalid] .lazy-slider-thumb[data-dragging="true"] {
+    box-shadow:
+        0 0 0 4px color-mix(in oklab, var(--status-danger) 18%, transparent),
+        0 1px 4px light-dark(rgb(9 9 11 / 0.16), rgb(0 0 0 / 0.5));
+}
+
+.lazy-slider-tip {
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+    box-shadow: 0 4px 12px -2px light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.5));
+}
+
+.lazy-slider-thumb:hover .lazy-slider-tip,
+.lazy-slider-thumb:focus-visible .lazy-slider-tip,
+.lazy-slider-thumb[data-dragging="true"] .lazy-slider-tip {
+    opacity: 1;
+}

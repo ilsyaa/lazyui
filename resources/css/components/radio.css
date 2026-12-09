@@ -1,0 +1,117 @@
+/* Radio component styling & adaptive surface */
+.lazy-radio-circle {
+    position: relative;
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+label:hover .lazy-radio-input:not(:disabled):not(:checked) + .lazy-radio-circle {
+    background-color: light-dark(var(--bg-elevated), color-mix(in oklab, var(--bg-elevated) 85%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.18));
+}
+
+html[theme-style="border"] .lazy-radio-circle {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-radio-circle {
+    background-color: color-mix(in oklab, var(--bg-elevated) 85%, transparent);
+    box-shadow: none;
+}
+
+.lazy-radio-dot {
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 120ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lazy-radio-input:checked + .lazy-radio-circle {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    box-shadow: none;
+}
+
+.lazy-radio-input:checked + .lazy-radio-circle .lazy-radio-dot {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.lazy-radio-input:focus-visible + .lazy-radio-circle {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 16%, transparent);
+}
+
+.lazy-radio-input[aria-invalid="true"] + .lazy-radio-circle {
+    background-color: light-dark(
+        color-mix(in oklab, var(--status-danger) 12%, var(--color-white)),
+        color-mix(in oklab, var(--status-danger) 18%, var(--bg-elevated))
+    );
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--status-danger) 65%, transparent);
+}
+
+.lazy-radio-input[aria-invalid="true"]:checked + .lazy-radio-circle {
+    background-color: var(--status-danger);
+    border-color: var(--status-danger);
+    box-shadow: none;
+}
+
+.lazy-radio-input[aria-invalid="true"]:checked + .lazy-radio-circle .lazy-radio-dot {
+    background-color: var(--color-white);
+}
+
+.lazy-radio-input[aria-invalid="true"]:focus-visible + .lazy-radio-circle {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 20%, transparent);
+}
+
+/* Segmented variant */
+.lazy-radio-segmented:has(.lazy-radio-input:checked) {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow:
+        0 1px 2px 0 light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3)),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+}
+
+.lazy-radio-segmented:has(.lazy-radio-input:focus-visible) {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-primary) 25%, transparent);
+}
+
+/* Card variant */
+.lazy-radio-card {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 40%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-radio-card {
+    background-color: var(--bg-card);
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-radio-card {
+    background-color: color-mix(in oklab, var(--bg-elevated) 60%, transparent);
+    box-shadow: none;
+}
+
+.lazy-radio-card:hover {
+    background-color: light-dark(color-mix(in oklab, var(--bg-elevated) 55%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 65%, transparent));
+}
+
+.lazy-radio-card:has(.lazy-radio-input:checked) {
+    border-color: color-mix(in oklab, var(--accent-primary) 45%, var(--border-strong));
+    background-color: light-dark(color-mix(in oklab, var(--accent-primary) 4%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 75%, transparent));
+}
+
+.lazy-radio-card:has(.lazy-radio-input[aria-invalid="true"]) {
+    border-color: color-mix(in oklab, var(--status-danger) 60%, transparent);
+}
+
+.lazy-radio-card:has(.lazy-radio-input:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}

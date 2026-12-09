@@ -1,0 +1,21 @@
+/* Dropdown component styling & adaptive surface */
+.lazy-dropdown-panel {
+    box-shadow:
+        0 16px 36px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-dropdown-panel {
+    box-shadow: 0 10px 24px -8px light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.45));
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-dropdown-panel {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+.lazy-dropdown-item[data-highlighted="true"]:not([aria-disabled="true"]),
+.lazy-dropdown-item:focus-visible:not([aria-disabled="true"]) {
+    background-color: color-mix(in oklab, var(--bg-elevated) 80%, transparent);
+}

@@ -1,0 +1,39 @@
+/* Dialog component styling (animations driven by Motion in components/dialog.js) */
+.lazy-dialog {
+    contain: layout style;
+    transition: filter 0.25s ease, opacity 0.25s ease;
+    box-shadow:
+        0 20px 44px -12px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.65)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.4)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.04), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-dialog {
+    box-shadow: none;
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-dialog {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.05), rgb(255 255 255 / 0.08));
+}
+
+.lazy-dialog[data-stacked-behind] {
+    filter: brightness(0.92);
+}
+
+.lazy-dialog::backdrop {
+    background: light-dark(rgb(9 9 11 / 0.42), rgb(0 0 0 / 0.62));
+}
+
+.lazy-dialog[data-level]:not([data-level="1"])::backdrop {
+    background: light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.28));
+}
+
+.lazy-dialog[data-backdrop="blur"]::backdrop {
+    background: light-dark(rgb(9 9 11 / 0.36), rgb(0 0 0 / 0.56));
+    backdrop-filter: blur(4px);
+}
+
+.lazy-dialog[data-backdrop="none"]::backdrop {
+    background: transparent;
+}

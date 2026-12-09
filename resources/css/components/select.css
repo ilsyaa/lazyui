@@ -1,0 +1,75 @@
+/* Select component styling & adaptive surface */
+.lazy-select-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-select-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-select-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-select-surface:has([aria-invalid="true"]),
+.lazy-select-surface[aria-invalid="true"] {
+    border-color: var(--status-danger);
+}
+
+.lazy-select-box:focus-within,
+.lazy-select-trigger:focus-visible,
+[data-lazy-select][data-open="true"] .lazy-select-trigger {
+    border-color: color-mix(in oklab, var(--accent-primary) 55%, var(--border-strong));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 8%, transparent);
+}
+
+.lazy-select-box:has([aria-invalid="true"]):focus-within,
+.lazy-select-trigger[aria-invalid="true"]:focus-visible,
+[data-lazy-select][data-open="true"] .lazy-select-trigger[aria-invalid="true"] {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+[data-lazy-select][data-open="true"] [data-lazy-select-chevron] {
+    transform: rotate(180deg);
+}
+
+.lazy-select-panel {
+    box-shadow:
+        0 16px 36px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-select-panel {
+    box-shadow: 0 10px 24px -8px light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.45));
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-select-panel {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+.lazy-select-option[data-highlighted="true"] {
+    background-color: color-mix(in oklab, var(--bg-elevated) 80%, transparent);
+}
+
+.lazy-select-option[aria-selected="true"] [data-option-check] {
+    opacity: 1;
+}
+
+.lazy-select-native option {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+[data-lazy-select-search]::-webkit-search-cancel-button,
+[data-lazy-select-search]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}

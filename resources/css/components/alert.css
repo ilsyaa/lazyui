@@ -1,0 +1,86 @@
+/* ==========================================================================
+   LazyUI Alert Modal Styles
+   ========================================================================== */
+
+.lazy-alert {
+    margin: auto auto 0.75rem auto;
+    width: calc(100% - 1.5rem);
+    max-width: 24rem;
+    max-height: calc(100dvh - 1.5rem);
+    overflow: visible;
+}
+
+@media (min-width: 640px) {
+    .lazy-alert {
+        margin: auto;
+        width: calc(100% - 2rem);
+        max-width: 24rem;
+    }
+}
+
+.lazy-alert::backdrop {
+    background: light-dark(rgb(9 9 11 / 0.44), rgb(0 0 0 / 0.68));
+    backdrop-filter: blur(3px);
+}
+
+.lazy-alert-card {
+    transition: box-shadow 0.2s ease;
+    box-shadow:
+        0 20px 44px -12px light-dark(rgb(9 9 11 / 0.16), rgb(0 0 0 / 0.65)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.4)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+.lazy-alert-card[data-attention="true"] {
+    box-shadow:
+        0 20px 44px -12px light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.72)),
+        0 0 0 3px color-mix(in oklab, var(--accent-primary) 26%, transparent);
+}
+
+.lazy-alert-card[data-variant="danger"][data-attention="true"] {
+    box-shadow:
+        0 20px 44px -12px light-dark(rgb(9 9 11 / 0.18), rgb(0 0 0 / 0.72)),
+        0 0 0 3px color-mix(in oklab, var(--status-danger) 32%, transparent);
+}
+
+html[theme-style="border"] .lazy-alert-card {
+    box-shadow: none;
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-alert-card {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.07), rgb(255 255 255 / 0.09));
+}
+
+/* Subtle top ambient radial tint for semantic variants */
+.lazy-alert-card[data-variant="danger"] .lazy-alert-tint {
+    background: radial-gradient(
+        ellipse 85% 90% at 50% -15%,
+        color-mix(in oklab, var(--status-danger) 18%, transparent) 0%,
+        transparent 72%
+    );
+}
+
+.lazy-alert-card[data-variant="warning"] .lazy-alert-tint {
+    background: radial-gradient(
+        ellipse 85% 90% at 50% -15%,
+        color-mix(in oklab, var(--status-warning) 16%, transparent) 0%,
+        transparent 72%
+    );
+}
+
+.lazy-alert-card[data-variant="success"] .lazy-alert-tint {
+    background: radial-gradient(
+        ellipse 85% 90% at 50% -15%,
+        color-mix(in oklab, var(--status-success) 16%, transparent) 0%,
+        transparent 72%
+    );
+}
+
+.lazy-alert-card[data-variant="info"] .lazy-alert-tint {
+    background: radial-gradient(
+        ellipse 85% 90% at 50% -15%,
+        color-mix(in oklab, var(--status-info) 16%, transparent) 0%,
+        transparent 72%
+    );
+}

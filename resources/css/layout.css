@@ -1,0 +1,438 @@
+@layer base {
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+}
+
+/* Adaptive Surface & Control Style (controlled by html[theme-style="shadow|border|flat"]) */
+.lazy-surface {
+    border: var(--surface-border);
+    box-shadow: var(--surface-shadow);
+}
+
+.lazy-control {
+    border: var(--control-border);
+    box-shadow: var(--control-shadow);
+}
+
+.lazy-header {
+    border-bottom: var(--surface-border);
+    box-shadow: var(--header-shadow);
+}
+
+.lazy-dual-header {
+    border-bottom: var(--surface-border);
+    box-shadow: var(--header-shadow);
+}
+
+@media (min-width: 64rem) {
+    .lazy-header::before {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 1rem;
+        height: 1rem;
+        border-top-left-radius: 1rem;
+        border-top: var(--surface-border);
+        border-left: var(--surface-border);
+        box-shadow: -0.35rem -0.35rem 0 0.35rem var(--bg-sidebar);
+        pointer-events: none;
+    }
+
+    #lazy-sidebar {
+        position: relative;
+        z-index: 30;
+        border-right: var(--surface-border);
+        box-shadow: var(--sidebar-shadow);
+    }
+
+    #lazy-dual-sidebar {
+        border-right: var(--surface-border);
+        box-shadow: var(--sidebar-shadow);
+    }
+}
+
+/* Livewire @persist wrapper should not break flex/grid shell sizing */
+[wire\:persist],
+[x-persist] {
+    display: contents;
+}
+
+/* Lock scrollable app shell containers when an overlay holds scroll lock */
+html[data-lazy-scroll-locked] main {
+    overflow: hidden;
+}
+
+/* Floating Overlay Scrollbar ([data-lazy-scroll]) */
+[data-lazy-scroll] {
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+
+[data-lazy-scroll]::-webkit-scrollbar {
+    display: none;
+}
+
+.lazy-scroll-track {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: block;
+    width: 100%;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.lazy-scroll-thumb {
+    position: absolute;
+    top: 0;
+    right: -8px;
+    width: 4px;
+    border-radius: 9999px;
+    background: var(--scrollbar-thumb);
+    opacity: 0;
+    pointer-events: auto;
+    cursor: grab;
+    transition: opacity 180ms ease, width 150ms ease, background-color 150ms ease;
+}
+
+.lazy-scroll-thumb[data-visible="true"] {
+    opacity: 0.75;
+}
+
+.lazy-scroll-thumb:hover,
+.lazy-scroll-thumb[data-dragging="true"] {
+    width: 6px;
+    opacity: 1;
+    background: var(--text-secondary);
+}
+
+.lazy-scroll-thumb[data-dragging="true"] {
+    cursor: grabbing;
+}
+
+/* Minimalist Pill Scrollbar (global across all scrollable elements, no arrow buttons) */
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+main::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--bg-elevated) 35%, var(--bg-canvas));
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--text-secondary);
+}
+
+/* Firefox fallback */
+@supports (-moz-appearance: none) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --scrollbar-thumb: light-dark(var(--color-zinc-950), var(--color-white));
+        --scrollbar-track: light-dark(var(--color-white), var(--color-zinc-950));
+    }
+}
+
+/* Markdown Prose Styling for Docs (uses theme.css semantic tokens) */
+.lazy-prose {
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+}
+
+.lazy-prose > :first-child {
+    margin-top: 0;
+}
+
+.lazy-prose h1,
+.lazy-prose h2,
+.lazy-prose h3 {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.lazy-prose h1 {
+    display: none;
+}
+
+.lazy-prose h2 {
+    margin-top: 2.25rem;
+    margin-bottom: 0.875rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 1.25rem;
+}
+
+.lazy-prose h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.lazy-prose p {
+    margin-block: 0.875rem;
+}
+
+.lazy-prose ul,
+.lazy-prose ol {
+    margin-block: 0.875rem;
+    padding-left: 1.25rem;
+    list-style-type: disc;
+}
+
+.lazy-prose li {
+    margin-block: 0.25rem;
+}
+
+.lazy-prose strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.lazy-prose code {
+    border-radius: 0.375rem;
+    background: var(--bg-elevated);
+    padding: 0.125rem 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--text-primary);
+}
+
+.lazy-prose pre {
+    margin-block: 1rem;
+    overflow-x: auto;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-sidebar);
+    padding: 1rem 1.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.65;
+}
+
+.lazy-prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+    color: var(--text-primary);
+}
+
+.lazy-prose-table {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 1.25rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lazy-prose-table table {
+    width: max-content;
+    min-width: 100%;
+    margin-block: 0;
+}
+
+.lazy-prose > table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.lazy-prose table {
+    width: 100%;
+    margin-block: 1.25rem;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.lazy-prose th,
+.lazy-prose td {
+    white-space: nowrap;
+}
+
+.lazy-prose td:last-child {
+    white-space: normal;
+    min-width: 18rem;
+}
+
+.lazy-prose th {
+    border-bottom: 1px solid var(--border-strong);
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.lazy-prose td {
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.625rem 0.75rem;
+    vertical-align: top;
+}
+
+.lazy-prose blockquote {
+    margin-block: 1rem;
+    border-left: 2px solid var(--border-strong);
+    padding-left: 1rem;
+    color: var(--text-secondary);
+}
+
+.lazy-prose hr {
+    margin-block: 2rem;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* Collapsible navigation group (<details> / ::details-content) */
+.lazy-nav-collapse > summary::-webkit-details-marker {
+    display: none;
+}
+
+.lazy-nav-collapse::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    contain: layout;
+}
+
+.lazy-nav-collapse[open]::details-content {
+    block-size: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lazy-nav-collapse::details-content {
+        transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete;
+    }
+}
+
+/* Desktop Minimal Sidebar Mode (html[sidebar-mode="minimal"]) */
+@media (min-width: 64rem) {
+    #lazy-sidebar [data-sidebar-hide],
+    #lazy-sidebar [data-lazy-nav-label],
+    #lazy-sidebar [data-lazy-nav-badge],
+    #lazy-sidebar [data-lazy-nav-chevron],
+    #lazy-sidebar [data-lazy-nav-dot-trailing] {
+        transition: opacity 120ms ease;
+    }
+
+    #lazy-sidebar [data-lazy-nav-subitems] {
+        max-height: 40rem;
+        overflow: hidden;
+        transition: max-height 200ms ease, opacity 120ms ease, margin 200ms ease;
+    }
+
+    #lazy-sidebar [data-lazy-sidebar-brand] {
+        transition: opacity 120ms ease;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar {
+        width: 3.75rem;
+        overflow-x: hidden;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-sidebar-hide],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-label],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-badge],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-chevron],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-dot-trailing],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-sidebar-brand] {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar details[data-lazy-nav-group]::details-content,
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-subitems] {
+        display: none;
+        max-height: 0;
+        margin-top: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-section-label] {
+        height: 1px;
+        margin: 0.5rem 0.5rem;
+        padding: 0;
+        overflow: hidden;
+        background: var(--border-subtle);
+        pointer-events: none;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-section-label] > * {
+        opacity: 0;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-sidebar-footer-btn] {
+        justify-content: center;
+        padding: 0.125rem;
+        background: transparent;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-sidebar-toggle-icon] {
+        transform: rotate(180deg);
+    }
+}
+
+/* Dual Sidebar Preset (Zero-Flicker Module & Panel State) */
+#lazy-dual-shell [data-dual-section],
+#lazy-dual-shell [data-dual-title] {
+    display: none;
+}
+
+html:not([dual-module]) #lazy-dual-shell [data-dual-section="overview"],
+html[dual-module="automations"] #lazy-dual-shell [data-dual-section="automations"],
+html[dual-module="overview"] #lazy-dual-shell [data-dual-section="overview"],
+html[dual-module="analytics"] #lazy-dual-shell [data-dual-section="analytics"],
+html[dual-module="settings"] #lazy-dual-shell [data-dual-section="settings"],
+html:not([dual-module]) #lazy-dual-shell [data-dual-title="overview"],
+html[dual-module="automations"] #lazy-dual-shell [data-dual-title="automations"],
+html[dual-module="overview"] #lazy-dual-shell [data-dual-title="overview"],
+html[dual-module="analytics"] #lazy-dual-shell [data-dual-title="analytics"],
+html[dual-module="settings"] #lazy-dual-shell [data-dual-title="settings"] {
+    display: block;
+}
+
+html:not([dual-module]) #lazy-dual-shell [data-dual-module="overview"],
+html[dual-module="automations"] #lazy-dual-shell [data-dual-module="automations"],
+html[dual-module="overview"] #lazy-dual-shell [data-dual-module="overview"],
+html[dual-module="analytics"] #lazy-dual-shell [data-dual-module="analytics"],
+html[dual-module="settings"] #lazy-dual-shell [data-dual-module="settings"] {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+@media (min-width: 64rem) {
+    html[dual-panel="collapsed"] #lazy-dual-shell [data-dual-panel] {
+        width: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    html[dual-panel="collapsed"] #lazy-dual-shell [data-dual-panel-chevron] {
+        transform: rotate(180deg);
+    }
+}

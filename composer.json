@@ -1,0 +1,31 @@
+{
+    "name": "ilsyaa/lazyui",
+    "description": "Beautifully designed components that you can copy and paste into your apps. Accessible. Customizable. Open Source.",
+    "keywords": [],
+    "homepage": "https://github.com/ilsyaa/lazyui",
+    "license": "MIT",
+    "type": "library",
+    "minimum-stability": "stable",
+    "autoload": {
+        "psr-4": {
+            "LazyUI\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Ilsyaa",
+            "email": "ilsyaa@proton.me",
+            "role": "Developer"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "LazyUI\\LazyServiceProvider"
+            ]
+        }
+    },
+    "require": {
+        "livewire/livewire": "^4.0"
+    }
+}

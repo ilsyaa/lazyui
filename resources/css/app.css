@@ -1,0 +1,9 @@
+@import url("https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap");
+@import "tailwindcss";
+@import "./theme.css";
+@import "./layout.css";
+@import "./components.css";
+
+@source "../../views/lazy-components";
+
+@custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));

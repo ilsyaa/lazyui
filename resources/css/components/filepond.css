@@ -1,0 +1,236 @@
+@import "filepond/dist/filepond.min.css";
+@import "filepond-plugin-image-preview/dist/filepond-plugin-image-preview.min.css";
+
+/* ==========================================================================
+   LazyUI FilePond — Unslopped Adaptive Theme & Grid Layout
+   ========================================================================== */
+
+.lazy-filepond-wrap .filepond--root {
+    margin-bottom: 0;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    transform-style: flat;
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 45%, transparent));
+    border: 1px dashed var(--border-subtle);
+    border-radius: 0.75rem;
+    box-shadow: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Remove FilePond's 3-piece root panel seam */
+.lazy-filepond-wrap .filepond--root > .filepond--panel .filepond--panel-root {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+html[theme-style="border"] .lazy-filepond-wrap .filepond--root {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    border: 1px dashed var(--border-subtle);
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-filepond-wrap .filepond--root {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    border: 1px dashed transparent;
+    box-shadow: none;
+}
+
+[data-lazy-fileupload][data-invalid] .lazy-filepond-wrap .filepond--root {
+    border-color: var(--status-danger);
+}
+
+.lazy-filepond-wrap .filepond--root:hover,
+.lazy-filepond-wrap .filepond--root[data-hopper-state="drag-over"] {
+    border-color: var(--border-strong);
+    background-color: color-mix(in oklab, var(--bg-elevated) 65%, transparent);
+}
+
+.lazy-filepond-wrap .filepond--root[data-hopper-state="drag-over"] {
+    border-style: solid;
+}
+
+html[theme-style="border"] .lazy-filepond-wrap .filepond--root:hover,
+html[theme-style="border"] .lazy-filepond-wrap .filepond--root[data-hopper-state="drag-over"] {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 35%, transparent));
+}
+
+/* Dropzone Idle Area */
+.lazy-filepond-wrap .filepond--drop-label {
+    color: var(--text-muted);
+    min-height: 7rem;
+    padding: 1rem;
+}
+
+.lazy-filepond-wrap .filepond--drop-label > label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.lazy-filepond-wrap .lazy-fp-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-bottom: 0.25rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    box-shadow: var(--control-shadow);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.lazy-filepond-wrap .filepond--root:hover .lazy-fp-icon {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+.lazy-filepond-wrap .lazy-fp-title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+}
+
+.lazy-filepond-wrap .lazy-fp-sub {
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+.lazy-filepond-wrap .filepond--label-action {
+    display: inline;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+    transition: text-decoration-color 0.15s ease, opacity 0.15s ease;
+}
+
+.lazy-filepond-wrap .filepond--label-action:hover {
+    text-decoration-color: var(--text-primary);
+}
+
+.lazy-filepond-wrap .filepond--drip-blob {
+    background-color: var(--accent-primary);
+    opacity: 0.1;
+}
+
+/* Crisp File Items & Multi-File Grid */
+.lazy-filepond-wrap .filepond--item,
+.lazy-filepond-wrap .filepond--file-info,
+.lazy-filepond-wrap .filepond--file-status,
+.lazy-filepond-wrap .filepond--image-preview,
+.lazy-filepond-wrap .filepond--image-bitmap,
+.lazy-filepond-wrap .filepond--image-vector {
+    will-change: auto;
+}
+
+.lazy-filepond-wrap .filepond--item > .filepond--panel {
+    display: none;
+}
+
+.lazy-filepond-wrap .filepond--item > .filepond--file-wrapper {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.625rem;
+    overflow: hidden;
+    box-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+/* Quiet Semantic States (Surface step + hairline, no heavy solid blocks) */
+.lazy-filepond-wrap [data-filepond-item-state="processing-complete"] > .filepond--file-wrapper {
+    background-color: var(--bg-card);
+    border-color: color-mix(in oklab, var(--status-success) 45%, var(--border-subtle));
+}
+
+.lazy-filepond-wrap [data-filepond-item-state*="error"] > .filepond--file-wrapper,
+.lazy-filepond-wrap [data-filepond-item-state*="invalid"] > .filepond--file-wrapper {
+    background-color: color-mix(in oklab, var(--status-danger) 8%, var(--bg-card));
+    border-color: color-mix(in oklab, var(--status-danger) 45%, var(--border-subtle));
+}
+
+.lazy-filepond-wrap .filepond--file {
+    color: var(--text-primary);
+    padding: 0.625rem 0.75rem;
+    -webkit-font-smoothing: antialiased;
+}
+
+.lazy-filepond-wrap [data-filepond-item-state="processing-complete"] .filepond--file-status-main {
+    color: var(--status-success);
+}
+
+.lazy-filepond-wrap [data-filepond-item-state*="error"] .filepond--file-status-main,
+.lazy-filepond-wrap [data-filepond-item-state*="invalid"] .filepond--file-status-main {
+    color: var(--status-danger);
+}
+
+.lazy-filepond-wrap .filepond--file-info .filepond--file-info-main {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.lazy-filepond-wrap .filepond--file-status .filepond--file-status-main {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.lazy-filepond-wrap .filepond--file-info .filepond--file-info-sub,
+.lazy-filepond-wrap .filepond--file-status .filepond--file-status-sub {
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    opacity: 0.92;
+}
+
+.lazy-filepond-wrap .filepond--file-action-button {
+    background-color: light-dark(rgb(0 0 0 / 0.55), rgb(24 24 27 / 0.78));
+    border: 1px solid rgb(255 255 255 / 0.14);
+    color: #ffffff;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.15s ease;
+}
+
+.lazy-filepond-wrap .filepond--file-action-button:hover {
+    background-color: light-dark(rgb(0 0 0 / 0.75), rgb(24 24 27 / 0.94));
+}
+
+/* Crisp Image Previews */
+.lazy-filepond-wrap .filepond--image-preview-wrapper {
+    border-radius: 0.5625rem;
+}
+
+.lazy-filepond-wrap .filepond--image-preview {
+    background-color: var(--bg-card);
+}
+
+.lazy-filepond-wrap .filepond--image-preview-overlay-idle {
+    mix-blend-mode: normal;
+    color: rgb(0 0 0 / 0.28);
+    min-height: 2.75rem;
+    max-height: 3.25rem;
+}
+
+.lazy-filepond-wrap .filepond--image-preview-overlay-success {
+    color: color-mix(in oklab, var(--status-success) 18%, transparent);
+    min-height: 2.75rem;
+    max-height: 3.25rem;
+}
+
+.lazy-filepond-wrap .filepond--credits {
+    display: none;
+}

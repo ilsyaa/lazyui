@@ -1,0 +1,25 @@
+/* LazyUI OTP Input — Surface Parity & Focus Ring */
+.lazy-otp-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style='border'] .lazy-otp-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style='flat'] .lazy-otp-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-otp-cell:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 14%, transparent);
+}
+
+.lazy-otp-cell[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 16%, transparent);
+}

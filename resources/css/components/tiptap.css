@@ -1,0 +1,887 @@
+/* LazyUI Tiptap (Rich Editor) — Simple Editor UI & Surface Parity with <x-lazy::input> */
+[data-lazy-tiptap] [hidden] {
+    display: none !important;
+}
+
+.lazy-tiptap-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style='border'] .lazy-tiptap-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style='flat'] .lazy-tiptap-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-tiptap-surface:has([aria-invalid='true']) {
+    border-color: var(--status-danger);
+}
+
+.lazy-tiptap-box:focus-within {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}
+
+.lazy-tiptap-box:has([aria-invalid='true']):focus-within {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+/* Fullscreen mode — true edge-to-edge viewport takeover */
+[data-lazy-tiptap][data-fullscreen='true'] {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0 !important;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-canvas);
+}
+
+[data-lazy-tiptap][data-fullscreen='true'] > :not(.lazy-tiptap-box) {
+    display: none;
+}
+
+[data-lazy-tiptap][data-fullscreen='true'] .lazy-tiptap-box {
+    flex: 1 1 0%;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: var(--bg-canvas);
+}
+
+[data-lazy-tiptap][data-fullscreen='true'] [data-tiptap-toolbar] {
+    border-radius: 0;
+    background-color: var(--bg-card);
+}
+
+[data-lazy-tiptap][data-fullscreen='true'] .lazy-tiptap-content {
+    max-height: none !important;
+    min-height: 0 !important;
+    border-radius: 0;
+    padding: 2rem 1.5rem;
+}
+
+[data-lazy-tiptap][data-fullscreen='true'] .lazy-tiptap-content:not([data-has-container='true']) .ProseMirror {
+    max-width: 48rem;
+}
+
+/* Single-row responsive toolbar scroll (no orphan wrapping, hidden scrollbar) */
+.lazy-tiptap-toolbar-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lazy-tiptap-toolbar-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* Toolbar buttons — compact crisp sizing & soft accent active pill */
+.lazy-tiptap-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 0.5rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.lazy-tiptap-btn:hover:not(:disabled) {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-btn[data-active='true'] {
+    background-color: color-mix(in oklab, var(--accent-primary) 13%, transparent);
+    color: var(--accent-content);
+}
+
+.lazy-tiptap-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Floating dropdowns & popovers (viewport-positioned via fixed coords so toolbar scroll never clips) */
+.lazy-tiptap-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    min-width: 10.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.375rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    box-shadow:
+        0 14px 32px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-menu[hidden],
+.lazy-tiptap-swatch-popover[hidden],
+.lazy-tiptap-link-popover[hidden],
+.lazy-tiptap-table-popover[hidden],
+.lazy-tiptap-search-popover[hidden] {
+    display: none;
+}
+
+.lazy-tiptap-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.4375rem 0.625rem;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lazy-tiptap-menu-item:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-menu-item[data-active='true'] {
+    background-color: color-mix(in oklab, var(--accent-primary) 12%, transparent);
+    color: var(--accent-content);
+}
+
+.lazy-tiptap-swatch-popover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3125rem 0.4375rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    box-shadow:
+        0 14px 32px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-swatch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.lazy-tiptap-swatch:hover {
+    background-color: var(--bg-elevated);
+    transform: scale(1.08);
+}
+
+/* Floating Link Pill Popover */
+.lazy-tiptap-link-popover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    max-width: calc(100vw - 1rem);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3125rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    box-shadow:
+        0 14px 32px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-popover-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 9999px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lazy-tiptap-popover-icon:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+/* Floating Table Grid Picker Popover */
+.lazy-tiptap-table-popover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    box-shadow:
+        0 14px 32px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
+        0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-table-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1.25rem);
+    gap: 0.25rem;
+}
+
+.lazy-tiptap-table-cell {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--border-subtle);
+    background-color: transparent;
+    cursor: pointer;
+    transition: background-color 90ms ease, border-color 90ms ease;
+}
+
+.lazy-tiptap-table-cell[data-active='true'] {
+    border-color: var(--accent-primary);
+    background-color: color-mix(in oklab, var(--accent-primary) 18%, transparent);
+}
+
+/* Floating Find & Replace Popover */
+.lazy-tiptap-search-popover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    width: min(18.5rem, calc(100vw - 1rem));
+    border-radius: 1rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    box-shadow:
+        0 18px 40px -10px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.65)),
+        0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-right: 0.25rem;
+    border-radius: 0.625rem;
+    border: 1px solid var(--border-subtle);
+    background-color: transparent;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lazy-tiptap-search-input-wrap:focus-within {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-primary) 14%, transparent);
+}
+
+.lazy-tiptap-search-input-wrap[data-invalid='true'] {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--status-danger) 18%, transparent);
+}
+
+.lazy-tiptap-enter-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.375rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-elevated);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease;
+}
+
+.lazy-tiptap-enter-key:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+.lazy-tiptap-search-checkbox {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 0.25rem;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+}
+
+.lazy-tiptap-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.lazy-tiptap-switch-track {
+    display: inline-flex;
+    align-items: center;
+    width: 2rem;
+    height: 1.125rem;
+    padding: 0.125rem;
+    border-radius: 9999px;
+    background-color: var(--border-strong);
+    transition: background-color 150ms ease;
+}
+
+.lazy-tiptap-switch-thumb {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 9999px;
+    background-color: var(--bg-card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    transition: transform 150ms ease;
+}
+
+.lazy-tiptap-switch input:checked + .lazy-tiptap-switch-track {
+    background-color: var(--accent-primary);
+}
+
+.lazy-tiptap-switch input:checked + .lazy-tiptap-switch-track .lazy-tiptap-switch-thumb {
+    transform: translateX(0.875rem);
+}
+
+.lazy-tiptap-search-action {
+    height: 1.875rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.lazy-tiptap-search-action:hover:not(:disabled) {
+    background-color: var(--border-subtle);
+}
+
+.lazy-tiptap-search-action:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Live Search Match Highlights inside ProseMirror */
+.lazy-tiptap-search-match {
+    border-radius: 0.1875rem;
+    background-color: color-mix(in oklab, var(--status-warning) 30%, transparent);
+}
+
+.lazy-tiptap-search-match-active {
+    background-color: color-mix(in oklab, var(--accent-primary) 28%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent-primary) 55%, transparent);
+}
+
+/* Inline Image Upload / URL Block */
+.lazy-tiptap-upload-card {
+    position: relative;
+    margin: 0.75rem 0;
+    padding: 1.25rem;
+    border-radius: 0.875rem;
+    border: 1.5px dashed color-mix(in oklab, var(--accent-primary) 55%, var(--border-strong));
+    background-color: color-mix(in oklab, var(--bg-elevated) 35%, transparent);
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.lazy-tiptap-upload-card[data-uploading='true'] {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* Horizontal Upload Progress Card */
+.lazy-tiptap-progress-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+}
+
+.lazy-tiptap-progress-card[hidden],
+.lazy-tiptap-dropzone[hidden],
+.lazy-tiptap-upload-divider[hidden],
+.lazy-tiptap-upload-url-row[hidden],
+.lazy-tiptap-upload-close[hidden] {
+    display: none;
+}
+
+.lazy-tiptap-progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background-color: color-mix(in oklab, var(--accent-primary) 11%, transparent);
+    transition: width 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.lazy-tiptap-progress-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.875rem;
+    padding: 0.75rem 0.875rem;
+}
+
+.lazy-tiptap-progress-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    flex: 1 1 0%;
+}
+
+.lazy-tiptap-progress-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: 0.625rem;
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+}
+
+.lazy-tiptap-progress-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.lazy-tiptap-progress-name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lazy-tiptap-progress-size {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.lazy-tiptap-progress-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+}
+
+.lazy-tiptap-progress-pct {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent-content);
+    font-variant-numeric: tabular-nums;
+}
+
+.lazy-tiptap-progress-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lazy-tiptap-progress-cancel:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-upload-close {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lazy-tiptap-upload-close:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 1rem 0.75rem;
+    border-radius: 0.625rem;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.lazy-tiptap-dropzone:hover,
+.lazy-tiptap-dropzone[data-dragging='true'] {
+    background-color: color-mix(in oklab, var(--accent-primary) 7%, transparent);
+}
+
+.lazy-tiptap-dropzone[data-uploading='true'] {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.lazy-tiptap-upload-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.25rem;
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-upload-badge {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 9999px;
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+    box-shadow: 0 2px 8px color-mix(in oklab, var(--accent-primary) 35%, transparent);
+}
+
+.lazy-tiptap-upload-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-upload-sub {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-upload-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0.75rem 0;
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-upload-divider::before,
+.lazy-tiptap-upload-divider::after {
+    content: '';
+    flex: 1 1 0%;
+    height: 1px;
+    background-color: var(--border-subtle);
+}
+
+.lazy-tiptap-upload-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lazy-tiptap-upload-input {
+    flex: 1 1 12rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-card);
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    outline: none;
+}
+
+.lazy-tiptap-upload-input::placeholder {
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-upload-input:focus {
+    border-color: var(--accent-primary);
+}
+
+.lazy-tiptap-upload-alt {
+    flex: 0 1 10rem;
+}
+
+.lazy-tiptap-upload-submit {
+    height: 2rem;
+    padding: 0 0.875rem;
+    border-radius: 0.5rem;
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 120ms ease;
+}
+
+.lazy-tiptap-upload-submit:hover {
+    opacity: 0.9;
+}
+
+.lazy-tiptap-upload-status {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.lazy-tiptap-upload-status[data-error='true'] {
+    color: var(--status-danger);
+}
+
+/* ProseMirror editorial typography */
+.lazy-tiptap-content {
+    cursor: text;
+}
+
+.lazy-tiptap-content .ProseMirror {
+    width: 100%;
+    max-width: var(--tiptap-content-max, none);
+    margin-inline: auto;
+    min-height: inherit;
+    outline: none;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror > * + * {
+    margin-top: 0.75em;
+}
+
+.lazy-tiptap-content .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-content .ProseMirror h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror h2 {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror h4 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.lazy-tiptap-content .ProseMirror ul {
+    list-style-type: disc;
+    padding-left: 1.35rem;
+}
+
+.lazy-tiptap-content .ProseMirror ol {
+    list-style-type: decimal;
+    padding-left: 1.35rem;
+}
+
+.lazy-tiptap-content .ProseMirror li > p {
+    margin: 0;
+}
+
+.lazy-tiptap-content .ProseMirror ul[data-type='taskList'] {
+    list-style: none;
+    padding-left: 0;
+}
+
+.lazy-tiptap-content .ProseMirror ul[data-type='taskList'] li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.lazy-tiptap-content .ProseMirror ul[data-type='taskList'] li > label {
+    flex: 0 0 auto;
+    margin-top: 0.25rem;
+    user-select: none;
+}
+
+.lazy-tiptap-content .ProseMirror ul[data-type='taskList'] li > label input[type='checkbox'] {
+    accent-color: var(--accent-primary);
+    width: 0.95rem;
+    height: 0.95rem;
+    cursor: pointer;
+}
+
+.lazy-tiptap-content .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.lazy-tiptap-content .ProseMirror blockquote {
+    border-left: 3px solid var(--text-primary);
+    padding-left: 1rem;
+    color: var(--text-secondary);
+}
+
+.lazy-tiptap-content .ProseMirror code {
+    border-radius: 0.375rem;
+    background-color: var(--bg-elevated);
+    padding: 0.125rem 0.375rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85em;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror pre {
+    overflow-x: auto;
+    border-radius: 0.625rem;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-elevated);
+    padding: 0.85rem 1rem;
+}
+
+.lazy-tiptap-content .ProseMirror pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+.lazy-tiptap-content .ProseMirror mark {
+    border-radius: 0.25rem;
+    background-color: color-mix(in oklab, var(--status-warning) 30%, transparent);
+    color: inherit;
+    padding: 0.05rem 0.2rem;
+}
+
+.lazy-tiptap-content .ProseMirror a {
+    color: var(--accent-content);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.lazy-tiptap-content .ProseMirror hr {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    margin: 1rem 0;
+}
+
+.lazy-tiptap-content .ProseMirror img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.625rem;
+    border: 1px solid var(--border-subtle);
+}
+
+.lazy-tiptap-content .ProseMirror img[style*='text-align: center'] {
+    margin-inline: auto;
+}
+
+.lazy-tiptap-content .ProseMirror img[style*='text-align: right'] {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+.lazy-tiptap-content .ProseMirror img.ProseMirror-selectednode {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.lazy-tiptap-content .ProseMirror table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    overflow: hidden;
+    margin: 0.75rem 0;
+}
+
+.lazy-tiptap-content .ProseMirror th,
+.lazy-tiptap-content .ProseMirror td {
+    position: relative;
+    min-width: 3rem;
+    border: 1px solid var(--border-subtle);
+    padding: 0.45rem 0.65rem;
+    vertical-align: top;
+    text-align: left;
+}
+
+.lazy-tiptap-content .ProseMirror th {
+    background-color: var(--bg-elevated);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.lazy-tiptap-content .ProseMirror .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--accent-primary) 12%, transparent);
+    pointer-events: none;
+}

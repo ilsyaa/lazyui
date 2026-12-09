@@ -1,0 +1,83 @@
+/* Checkbox component styling & adaptive surface */
+.lazy-checkbox-box {
+    position: relative;
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+html[theme-style="border"] .lazy-checkbox-box {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-checkbox-box {
+    background-color: color-mix(in oklab, var(--bg-elevated) 85%, transparent);
+    box-shadow: none;
+}
+
+.lazy-checkbox-check,
+.lazy-checkbox-indeterminate {
+    position: absolute;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 120ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lazy-checkbox-input:checked + .lazy-checkbox-box,
+.lazy-checkbox-input:indeterminate + .lazy-checkbox-box {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    box-shadow: none;
+}
+
+.lazy-checkbox-input:checked:not(:indeterminate) + .lazy-checkbox-box .lazy-checkbox-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.lazy-checkbox-input:indeterminate + .lazy-checkbox-box .lazy-checkbox-indeterminate {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.lazy-checkbox-input:focus-visible + .lazy-checkbox-box {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 16%, transparent);
+}
+
+.lazy-checkbox-input[aria-invalid="true"] + .lazy-checkbox-box {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--status-danger) 45%, transparent);
+}
+
+/* Card variant */
+.lazy-checkbox-card {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 40%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-checkbox-card {
+    background-color: var(--bg-card);
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-checkbox-card {
+    background-color: color-mix(in oklab, var(--bg-elevated) 60%, transparent);
+    box-shadow: none;
+}
+
+.lazy-checkbox-card:hover {
+    background-color: light-dark(color-mix(in oklab, var(--bg-elevated) 55%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 65%, transparent));
+}
+
+.lazy-checkbox-card:has(.lazy-checkbox-input:checked) {
+    border-color: color-mix(in oklab, var(--accent-primary) 45%, var(--border-strong));
+    background-color: light-dark(color-mix(in oklab, var(--accent-primary) 4%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 75%, transparent));
+}
+
+.lazy-checkbox-card:has(.lazy-checkbox-input:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}

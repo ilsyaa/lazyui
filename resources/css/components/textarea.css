@@ -1,0 +1,35 @@
+/* Textarea component styling & adaptive surface */
+.lazy-textarea-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-textarea-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-textarea-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-textarea-surface:has([aria-invalid="true"]) {
+    border-color: var(--status-danger);
+}
+
+.lazy-textarea-box:focus-within {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}
+
+.lazy-textarea-box:has([aria-invalid="true"]):focus-within {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+[data-lazy-textarea][data-auto-resize] .lazy-textarea-field {
+    overflow: hidden;
+}

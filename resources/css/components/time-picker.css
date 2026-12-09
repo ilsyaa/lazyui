@@ -1,0 +1,55 @@
+/* ==========================================================================
+   LazyUI Time Picker Component Styles
+   ========================================================================== */
+
+.lazy-timepicker-surface {
+    border: 1px solid var(--border-subtle);
+}
+
+.lazy-timepicker-trigger:focus-visible,
+[data-lazy-timepicker][data-open="true"] .lazy-timepicker-trigger {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 14%, transparent);
+}
+
+.lazy-timepicker-trigger[aria-invalid="true"] {
+    border-color: var(--status-danger);
+}
+
+.lazy-timepicker-trigger[aria-invalid="true"]:focus-visible,
+[data-lazy-timepicker][data-open="true"] .lazy-timepicker-trigger[aria-invalid="true"] {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+.lazy-timepicker-panel {
+    box-shadow:
+        0 18px 40px -10px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.62)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-timepicker-panel {
+    box-shadow: 0 10px 24px -8px light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.45));
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-timepicker-panel {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+/* Column option states */
+.lazy-tp-option[data-selected="true"] {
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+    font-weight: 500;
+}
+
+.lazy-tp-option[data-selected="true"]:hover {
+    background-color: var(--accent-primary);
+}
+
+.lazy-tp-preset[data-active="true"] {
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-text);
+}

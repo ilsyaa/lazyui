@@ -1,0 +1,439 @@
+/* LazyUI Theme Adapter for DataTables.net — Minimalist Dashboard (Unslopped) */
+
+.lazy-datatable {
+    overflow: hidden;
+}
+
+.lazy-datatable .dt-container {
+    width: 100%;
+    color: var(--color-primary);
+    font-size: 0.875rem;
+}
+
+/* Top & Bottom Layout Rows */
+.lazy-datatable .dt-layout-row:not(.dt-layout-table) {
+    display: none;
+}
+
+.lazy-datatable .dt-layout-row.dt-layout-table {
+    display: block;
+    padding: 0;
+    border: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.lazy-datatable .dt-layout-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.lazy-datatable .dt-layout-full {
+    width: 100%;
+}
+
+/* Declarative Search & Length Controls */
+.lazy-dt-search input::-webkit-search-cancel-button,
+.lazy-dt-search input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lazy-dt-search input:focus,
+.lazy-dt-length select:focus {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}
+
+/* Table Base */
+.lazy-datatable table.dataTable {
+    width: 100% !important;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+    margin: 0 !important;
+}
+
+/* Header: flat, borderless, sentence case, distinct elevated surface */
+.lazy-datatable table.dataTable thead th {
+    border: 0;
+    background-color: color-mix(in srgb, var(--bg-elevated) 75%, transparent);
+    padding: 0.875rem 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc {
+    cursor: pointer;
+    transition: color 140ms ease;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc:hover,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc:hover,
+.lazy-datatable table.dataTable thead th.dt-ordering-asc,
+.lazy-datatable table.dataTable thead th.dt-ordering-desc {
+    color: var(--color-primary);
+}
+
+.lazy-datatable table.dataTable thead th .dt-column-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.lazy-datatable table.dataTable thead th:not(.dt-orderable-asc):not(.dt-orderable-desc) .dt-column-order {
+    display: none;
+}
+
+.lazy-datatable table.dataTable thead th .dt-column-order {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    opacity: 0.6;
+    transition: opacity 140ms ease;
+    --dt-icon-both: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'%3E%3Cpath d='M16 18V6m0 0l4 4.125M16 6l-4 4.125' opacity='0.5'/%3E%3Cpath d='M8 6v12m0 0l4-4.125M8 18l-4-4.125'/%3E%3C/g%3E%3C/svg%3E");
+    --dt-icon-asc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m19 15l-7-6l-7 6'/%3E%3C/svg%3E");
+    --dt-icon-desc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m19 9l-7 6l-7-6'/%3E%3C/svg%3E");
+    --dt-icon-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath stroke-linecap='round' d='M15 12H9'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.lazy-datatable table.dataTable thead th:hover .dt-column-order,
+.lazy-datatable table.dataTable thead th.dt-ordering-asc .dt-column-order,
+.lazy-datatable table.dataTable thead th.dt-ordering-desc .dt-column-order {
+    opacity: 1;
+    color: var(--color-primary);
+}
+
+.lazy-datatable table.dataTable thead th .dt-column-order::before,
+.lazy-datatable table.dataTable thead th .dt-column-order::after {
+    content: none;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc .dt-column-order::before,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc .dt-column-order::before,
+.lazy-datatable table.dataTable thead th.dt-orderable-asc .dt-column-order::after,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc .dt-column-order::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+}
+
+/* Unsorted: dual arrows -> fade to up arrow on hover */
+.lazy-datatable table.dataTable thead th.dt-orderable-asc .dt-column-order::before,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc .dt-column-order::before {
+    mask-image: var(--dt-icon-both);
+    -webkit-mask-image: var(--dt-icon-both);
+    opacity: 1;
+    transition: opacity 150ms ease-in;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc .dt-column-order::after,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc .dt-column-order::after {
+    mask-image: var(--dt-icon-asc);
+    -webkit-mask-image: var(--dt-icon-asc);
+    opacity: 0;
+    transition: opacity 150ms ease-in;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc:hover .dt-column-order::before,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc:hover .dt-column-order::before {
+    opacity: 0;
+}
+
+.lazy-datatable table.dataTable thead th.dt-orderable-asc:hover .dt-column-order::after,
+.lazy-datatable table.dataTable thead th.dt-orderable-desc:hover .dt-column-order::after {
+    opacity: 1;
+}
+
+/* Ascending: up arrow -> rotate 180deg on hover */
+.lazy-datatable table.dataTable thead th.dt-ordering-asc .dt-column-order::before {
+    mask-image: var(--dt-icon-asc);
+    -webkit-mask-image: var(--dt-icon-asc);
+    opacity: 1 !important;
+    transition: transform 300ms ease-in-out;
+}
+
+.lazy-datatable table.dataTable thead th.dt-ordering-asc:hover .dt-column-order::before {
+    transform: rotate(180deg);
+}
+
+.lazy-datatable table.dataTable thead th.dt-ordering-asc .dt-column-order::after {
+    content: none;
+}
+
+/* Descending: down arrow -> fade to clear circle-minus on hover */
+.lazy-datatable table.dataTable thead th.dt-ordering-desc .dt-column-order::before {
+    mask-image: var(--dt-icon-desc);
+    -webkit-mask-image: var(--dt-icon-desc);
+    opacity: 1;
+    transition: opacity 150ms ease-in;
+}
+
+.lazy-datatable table.dataTable thead th.dt-ordering-desc .dt-column-order::after {
+    mask-image: var(--dt-icon-clear);
+    -webkit-mask-image: var(--dt-icon-clear);
+    opacity: 0;
+    transition: opacity 150ms ease-in;
+}
+
+.lazy-datatable table.dataTable thead th.dt-ordering-desc:hover .dt-column-order::before {
+    opacity: 0;
+}
+
+.lazy-datatable table.dataTable thead th.dt-ordering-desc:hover .dt-column-order::after {
+    opacity: 1;
+}
+
+/* Borders: horizontal (default) | dashed | full | none */
+.lazy-datatable table.dataTable tbody tr {
+    border-bottom: 1px solid color-mix(in srgb, var(--color-subtle) 45%, transparent);
+    transition: background-color 140ms ease;
+}
+
+.lazy-datatable[data-border="dashed"] table.dataTable tbody tr {
+    border-bottom: 1px dashed color-mix(in srgb, var(--color-subtle) 60%, transparent);
+}
+
+.lazy-datatable table.dataTable tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.lazy-datatable[data-border="none"] table.dataTable tbody tr {
+    border-bottom: 0;
+}
+
+.lazy-datatable[data-border="full"] table.dataTable thead th,
+.lazy-datatable[data-border="full"] table.dataTable tbody td {
+    border-right: 1px solid color-mix(in srgb, var(--color-subtle) 45%, transparent);
+}
+
+.lazy-datatable[data-border="full"] table.dataTable thead th:last-child,
+.lazy-datatable[data-border="full"] table.dataTable tbody td:last-child {
+    border-right: 0;
+}
+
+/* Optional Column Filter Footer */
+.lazy-datatable table.dataTable tfoot th,
+.lazy-datatable table.dataTable tfoot td {
+    border-top: 1px solid color-mix(in srgb, var(--color-subtle) 45%, transparent);
+    padding: 0.75rem 1.25rem;
+}
+
+/* Striped & Hover */
+.lazy-datatable[data-striped] table.dataTable tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--color-elevated) 28%, transparent);
+}
+
+.lazy-datatable[data-hoverable] table.dataTable tbody tr:hover {
+    background-color: color-mix(in srgb, var(--bg-elevated) 35%, transparent);
+}
+
+.lazy-datatable table.dataTable tbody td {
+    padding: 0.625rem 1.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+/* Density: compact | default | relaxed (4px grid, aligned px across header/footer/thead/tbody) */
+.lazy-datatable[data-density="compact"] .lazy-dt-header,
+.lazy-datatable[data-density="compact"] .lazy-dt-footer {
+    padding: 0.75rem 1rem;
+}
+.lazy-datatable[data-density="compact"] table.dataTable thead th {
+    padding: 0.75rem 1rem;
+}
+.lazy-datatable[data-density="compact"] table.dataTable tbody td {
+    padding: 0.375rem 1rem;
+}
+
+.lazy-datatable[data-density="relaxed"] .lazy-dt-header,
+.lazy-datatable[data-density="relaxed"] .lazy-dt-footer {
+    padding: 1.25rem 1.5rem;
+}
+.lazy-datatable[data-density="relaxed"] table.dataTable thead th {
+    padding: 1rem 1.5rem;
+}
+.lazy-datatable[data-density="relaxed"] table.dataTable tbody td {
+    padding: 0.875rem 1.5rem;
+    font-size: 0.875rem;
+}
+
+.lazy-datatable table.dataTable tbody td.dt-empty {
+    padding: 2rem 1.25rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.lazy-datatable[data-hoverable] table.dataTable tbody tr:has(td.dt-empty):hover {
+    background-color: transparent;
+}
+
+/* Info & Pagination (works both inside and outside .lazy-datatable via for="table-id") */
+.dt-info {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dt-paging {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.dt-paging .dt-paging-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
+    background-color: var(--color-elevated);
+    color: var(--color-primary);
+}
+
+.dt-paging .dt-paging-button.current {
+    background-color: var(--color-elevated);
+    color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-subtle) 85%, transparent);
+}
+
+.dt-paging .dt-paging-button.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Loading Pulse State (keeps existing rows intact, zero layout shift) */
+.lazy-datatable .dt-processing {
+    display: none !important;
+}
+
+.lazy-datatable table[data-dt-loading="true"] tbody {
+    pointer-events: none;
+    animation: lazy-dt-pulse 1.1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes lazy-dt-pulse {
+    0%, 100% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 0.28;
+    }
+}
+
+.lazy-datatable table.dataTable tbody tr[data-selected="true"] {
+    background-color: color-mix(in srgb, var(--color-elevated) 55%, transparent);
+}
+
+/* Column Alignment: start | center | end */
+.lazy-datatable table.dataTable th.dt-align-start,
+.lazy-datatable table.dataTable td.dt-align-start,
+.lazy-datatable table.dataTable th.dt-left,
+.lazy-datatable table.dataTable td.dt-left {
+    text-align: left !important;
+}
+
+.lazy-datatable table.dataTable th.dt-align-center,
+.lazy-datatable table.dataTable td.dt-align-center,
+.lazy-datatable table.dataTable th.dt-center,
+.lazy-datatable table.dataTable td.dt-center,
+.lazy-datatable table.dataTable th.text-center,
+.lazy-datatable table.dataTable td.text-center {
+    text-align: center !important;
+}
+
+.lazy-datatable table.dataTable th.dt-align-end,
+.lazy-datatable table.dataTable td.dt-align-end,
+.lazy-datatable table.dataTable th.dt-right,
+.lazy-datatable table.dataTable td.dt-right,
+.lazy-datatable table.dataTable th.text-right,
+.lazy-datatable table.dataTable td.text-right,
+.lazy-datatable table.dataTable th.text-end,
+.lazy-datatable table.dataTable td.text-end {
+    text-align: right !important;
+}
+
+/* Expandable Rows */
+.lazy-datatable [data-dt-expand-toggle][aria-expanded="true"] {
+    color: var(--color-primary);
+    background-color: var(--bg-elevated);
+}
+
+.lazy-datatable [data-dt-expand-toggle][aria-expanded="true"] .dt-expand-icon {
+    transform: rotate(90deg);
+}
+
+.lazy-datatable table.dataTable tbody tr.dt-row-expanded > td {
+    background-color: color-mix(in oklab, var(--bg-elevated) 45%, transparent);
+}
+
+.lazy-datatable table.dataTable tbody tr.dt-child-row > td.dt-child-cell {
+    padding: 0 !important;
+}
+
+.lazy-datatable table.dataTable tbody tr.dt-child-row:hover > td.dt-child-cell {
+    background-color: transparent !important;
+}
+
+/* Per-Column Search Row */
+.lazy-datatable table.dataTable thead tr.dt-col-search-row th.dt-col-search-cell,
+.lazy-datatable table.dataTable tfoot tr.dt-col-search-row th.dt-col-search-cell {
+    padding: 0.375rem 0.75rem;
+    background-color: color-mix(in oklab, var(--bg-elevated) 25%, transparent);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: default;
+}
+
+.lazy-datatable table.dataTable tfoot tr.dt-col-search-row th.dt-col-search-cell {
+    border-top: 1px solid color-mix(in srgb, var(--color-subtle) 50%, transparent);
+}
+
+.lazy-datatable[data-density="compact"] table.dataTable thead tr.dt-col-search-row th.dt-col-search-cell,
+.lazy-datatable[data-density="compact"] table.dataTable tfoot tr.dt-col-search-row th.dt-col-search-cell {
+    padding: 0.3125rem 0.5rem;
+}
+
+.lazy-datatable[data-density="relaxed"] table.dataTable thead tr.dt-col-search-row th.dt-col-search-cell,
+.lazy-datatable[data-density="relaxed"] table.dataTable tfoot tr.dt-col-search-row th.dt-col-search-cell {
+    padding: 0.5rem 1rem;
+}
+
+.lazy-datatable .dt-col-search-input::-webkit-search-cancel-button {
+    cursor: pointer;
+}

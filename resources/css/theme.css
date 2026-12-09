@@ -1,0 +1,146 @@
+:root {
+    color-scheme: light dark;
+
+    &[theme-mode="dark"] {
+        color-scheme: dark;
+    }
+
+    &[theme-mode="light"] {
+        color-scheme: light;
+    }
+
+    /* Surface / Background Hierarchy (default: clean base for shadow & border) */
+    --bg-sidebar: light-dark(var(--color-white), var(--color-zinc-900));
+    --bg-canvas: light-dark(var(--color-white), var(--color-zinc-950));
+    --bg-card: light-dark(var(--color-white), var(--color-zinc-900));
+    --bg-elevated: light-dark(var(--color-zinc-100), var(--color-zinc-800));
+
+    /* Borders & Dividers */
+    --border-subtle: light-dark(var(--color-zinc-200), color-mix(in oklab, var(--color-white) 10%, transparent));
+    --border-strong: light-dark(var(--color-zinc-300), color-mix(in oklab, var(--color-white) 18%, transparent));
+
+    /* Scrollbar (WCAG 1.4.11 >= 3:1 contrast) */
+    --scrollbar-thumb: light-dark(var(--color-zinc-300), var(--color-zinc-600));
+    --scrollbar-track: transparent;
+
+    /* Text Hierarchy */
+    --text-primary: light-dark(var(--color-zinc-900), var(--color-zinc-50));
+    --text-secondary: light-dark(var(--color-zinc-600), var(--color-zinc-300));
+    --text-muted: light-dark(var(--color-zinc-500), var(--color-zinc-400));
+
+    /* Action / Brand (Flux UI 3-token accent) */
+    --accent-primary: light-dark(var(--color-zinc-800), var(--color-white));
+    --accent-content: light-dark(var(--color-zinc-800), var(--color-white));
+    --accent-primary-text: light-dark(var(--color-white), var(--color-zinc-800));
+
+    /* Semantic Status */
+    --status-success: light-dark(var(--color-emerald-600), var(--color-emerald-500));
+    --status-warning: light-dark(var(--color-amber-600), var(--color-amber-500));
+    --status-danger: light-dark(var(--color-red-600), var(--color-red-500));
+    --status-info: light-dark(var(--color-sky-600), var(--color-sky-500));
+
+    /* Data Visualization */
+    --chart-1: light-dark(var(--color-blue-600), var(--color-blue-400));
+    --chart-2: light-dark(var(--color-emerald-600), var(--color-emerald-400));
+    --chart-3: light-dark(var(--color-amber-500), var(--color-amber-400));
+    --chart-4: light-dark(var(--color-violet-600), var(--color-violet-400));
+    --chart-5: light-dark(var(--color-rose-600), var(--color-rose-400));
+
+    /* Color Palette Mode (default | soft) */
+    &[theme-palette="soft"] {
+        --status-success: light-dark(var(--color-emerald-600), #6ee7b7);
+        --status-warning: light-dark(var(--color-amber-600), #fcd34d);
+        --status-danger: light-dark(var(--color-rose-600), #fb7185);
+        --status-info: light-dark(var(--color-sky-600), #7dd3fc);
+
+        --chart-1: light-dark(var(--color-sky-600), #7dd3fc);
+        --chart-2: light-dark(var(--color-emerald-600), #6ee7b7);
+        --chart-3: light-dark(var(--color-amber-500), #fcd34d);
+        --chart-4: light-dark(var(--color-violet-600), #c4b5fd);
+        --chart-5: light-dark(var(--color-rose-600), #fb7185);
+    }
+
+    /* Surface Style Mode (default: shadow) */
+    --surface-border: 1px solid transparent;
+    --surface-shadow:
+        0 6px 16px -4px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35)),
+        0 1px 3px 0 light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.24));
+    --control-border: 1px solid transparent;
+    --control-shadow:
+        0 2px 6px -1px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.28)),
+        0 1px 2px 0 light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.18));
+    --sidebar-shadow:
+        6px 0 20px -6px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.3)),
+        2px 0 6px -2px light-dark(rgb(0 0 0 / 0.03), rgb(0 0 0 / 0.18));
+    --header-shadow:
+        0 6px 20px -6px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.3)),
+        0 2px 6px -2px light-dark(rgb(0 0 0 / 0.03), rgb(0 0 0 / 0.18));
+
+    &[theme-style="border"] {
+        --surface-border: 1px solid var(--border-subtle);
+        --surface-shadow: none;
+        --control-border: 1px solid var(--border-subtle);
+        --control-shadow: none;
+        --sidebar-shadow: none;
+        --header-shadow: none;
+    }
+
+    &[theme-style="flat"] {
+        --bg-sidebar: light-dark(var(--color-white), var(--color-zinc-900));
+        --bg-canvas: light-dark(var(--color-zinc-100), var(--color-zinc-950));
+        --bg-card: light-dark(var(--color-white), var(--color-zinc-900));
+        --bg-elevated: light-dark(var(--color-zinc-200), var(--color-zinc-800));
+        --surface-border: 1px solid transparent;
+        --surface-shadow: none;
+        --control-border: 1px solid transparent;
+        --control-shadow: none;
+        --sidebar-shadow: none;
+        --header-shadow: none;
+    }
+
+    /* Typography Mode (default: inter) */
+    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+    &[theme-font="sans"] {
+        --font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    }
+
+    &[theme-font="mono"] {
+        --font-body: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    &[theme-font="serif"] {
+        --font-body: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    }
+}
+
+@theme inline {
+    --font-sans: var(--font-body);
+
+    --color-sidebar: var(--bg-sidebar);
+    --color-canvas: var(--bg-canvas);
+    --color-card: var(--bg-card);
+    --color-elevated: var(--bg-elevated);
+
+    --color-subtle: var(--border-subtle);
+    --color-strong: var(--border-strong);
+
+    --color-primary: var(--text-primary);
+    --color-secondary: var(--text-secondary);
+    --color-muted: var(--text-muted);
+
+    --color-accent: var(--accent-primary);
+    --color-accent-content: var(--accent-content);
+    --color-accent-foreground: var(--accent-primary-text);
+
+    --color-success: var(--status-success);
+    --color-warning: var(--status-warning);
+    --color-danger: var(--status-danger);
+    --color-info: var(--status-info);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+}

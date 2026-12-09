@@ -1,0 +1,43 @@
+/* LazyUI Form — Submitting, Button Spinner & Disable-on-Submit States */
+[data-lazy-form] [data-lazy-form-errors][hidden] {
+    display: none !important;
+}
+
+[data-lazy-form][data-submitting='true'][data-disable-on-submit='true'] {
+    cursor: progress;
+}
+
+[data-lazy-form][data-submitting='true'] button[data-submitting='true']::before {
+    content: '';
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: lazy-form-spin 0.65s linear infinite;
+}
+
+@keyframes lazy-form-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+[data-lazy-form][data-submitting='true'][data-disable-on-submit='true']
+    :is(
+        [data-lazy-input],
+        [data-lazy-textarea],
+        [data-lazy-select],
+        [data-lazy-autocomplete],
+        [data-lazy-datepicker],
+        [data-lazy-timepicker],
+        [data-lazy-colorpicker],
+        [data-lazy-slider],
+        [data-lazy-tiptap],
+        [data-lazy-tiptap-doc]
+    ) {
+    pointer-events: none;
+    opacity: 0.6;
+}

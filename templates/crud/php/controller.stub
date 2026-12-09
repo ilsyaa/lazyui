@@ -1,0 +1,109 @@
+<?php
+
+namespace {{ controllerNamespace }};
+
+use {{ modelFqn }};
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
+
+class {{ controllerClass }} extends Controller
+{
+    public function index(Request $request): View|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return DataTables::eloquent({{ model }}::query())->toJson();
+        }
+
+        return view('{{ viewPrefix }}.index');
+    }
+
+    public function create(): View
+    {
+        return view('{{ viewPrefix }}.create');
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate($this->rules());
+        ${{ modelVariable }} = {{ model }}::create($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => '{{ modelLabel }} created successfully.',
+                'data' => ${{ modelVariable }},
+            ], 201);
+        }
+
+        if ($request->input('intent') === 'stay') {
+            return to_route('{{ routePrefix }}.edit', ${{ modelVariable }})
+                ->with('status', '{{ modelLabel }} created successfully.');
+        }
+
+        return to_route('{{ routePrefix }}.index')
+            ->with('status', '{{ modelLabel }} created successfully.');
+    }
+
+    public function show({{ model }} ${{ modelVariable }}): View
+    {
+        return view('{{ viewPrefix }}.show', compact('{{ modelVariable }}'));
+    }
+
+    public function edit({{ model }} ${{ modelVariable }}): View
+    {
+        return view('{{ viewPrefix }}.edit', compact('{{ modelVariable }}'));
+    }
+
+    public function update(Request $request, {{ model }} ${{ modelVariable }}): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate($this->rules());
+        ${{ modelVariable }}->update($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => '{{ modelLabel }} updated successfully.',
+                'data' => ${{ modelVariable }},
+            ]);
+        }
+
+        if ($request->input('intent') === 'stay') {
+            return back()->with('status', '{{ modelLabel }} updated successfully.');
+        }
+
+        return to_route('{{ routePrefix }}.index')
+            ->with('status', '{{ modelLabel }} updated successfully.');
+    }
+
+    public function destroy(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required'],
+        ]);
+
+        $deleted = {{ model }}::query()->whereKey($validated['ids'])->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => "{$deleted} {{ resourceLabelLower }} deleted.",
+                'deleted' => $deleted,
+            ]);
+        }
+
+        return to_route('{{ routePrefix }}.index')
+            ->with('status', "{$deleted} {{ resourceLabelLower }} deleted.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        return [
+{{ validationRules }}
+        ];
+    }
+}

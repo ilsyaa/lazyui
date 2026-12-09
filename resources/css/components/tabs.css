@@ -1,0 +1,45 @@
+/* Tabs component styling, sliding indicator & adaptive surface */
+[data-lazy-tabs-list] {
+    scrollbar-width: none;
+}
+
+[data-lazy-tabs-list]::-webkit-scrollbar {
+    display: none;
+}
+
+.lazy-tabs-indicator-pill,
+.lazy-tabs-indicator-vertical {
+    box-shadow:
+        0 1px 3px 0 light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.35)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.04), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-tabs-indicator-pill,
+html[theme-style="border"] .lazy-tabs-indicator-vertical {
+    box-shadow: none;
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-tabs-indicator-pill,
+html[theme-style="flat"] .lazy-tabs-indicator-vertical {
+    box-shadow: none;
+}
+
+.lazy-tabs-indicator {
+    will-change: transform, width, height;
+    transition:
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lazy-tabs-indicator {
+        transition: none;
+    }
+}
+
+.lazy-tabs-tab[data-active="true"] {
+    color: var(--text-primary);
+}

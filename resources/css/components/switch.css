@@ -1,0 +1,94 @@
+/* Switch component styling & adaptive surface */
+.lazy-switch-track {
+    background-color: light-dark(var(--color-zinc-200), var(--bg-elevated));
+    box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-switch-track {
+    background-color: light-dark(var(--color-zinc-200), color-mix(in oklab, var(--bg-canvas) 75%, var(--bg-elevated)));
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-switch-track {
+    background-color: light-dark(var(--color-zinc-300), var(--bg-elevated));
+    box-shadow: none;
+}
+
+.lazy-switch-thumb {
+    background-color: var(--color-white);
+    transform: translateX(0);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
+}
+
+.lazy-switch-input:checked + .lazy-switch-track {
+    background-color: var(--accent-primary);
+    box-shadow: none;
+}
+
+.lazy-switch-input:checked + .lazy-switch-track .lazy-switch-thumb {
+    background-color: var(--accent-primary-text);
+    transform: translateX(var(--switch-shift, 16px));
+}
+
+.lazy-switch-input:focus-visible + .lazy-switch-track {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 16%, transparent);
+}
+
+.lazy-switch-input[aria-invalid="true"] + .lazy-switch-track {
+    background-color: light-dark(
+        color-mix(in oklab, var(--status-danger) 14%, var(--color-white)),
+        color-mix(in oklab, var(--status-danger) 22%, var(--bg-elevated))
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--status-danger) 75%, transparent);
+}
+
+.lazy-switch-input[aria-invalid="true"]:checked + .lazy-switch-track {
+    background-color: var(--status-danger);
+    box-shadow: none;
+}
+
+.lazy-switch-input[aria-invalid="true"]:checked + .lazy-switch-track .lazy-switch-thumb {
+    background-color: var(--color-white);
+}
+
+.lazy-switch-input[aria-invalid="true"]:focus-visible + .lazy-switch-track {
+    box-shadow:
+        0 0 0 3px color-mix(in oklab, var(--status-danger) 20%, transparent),
+        inset 0 0 0 1px var(--status-danger);
+}
+
+.lazy-switch-card:has(.lazy-checkbox-input[aria-invalid="true"]),
+.lazy-switch-card:has(.lazy-switch-input[aria-invalid="true"]) {
+    border-color: color-mix(in oklab, var(--status-danger) 60%, transparent);
+}
+
+/* Card variant */
+.lazy-switch-card {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 40%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-switch-card {
+    background-color: var(--bg-card);
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-switch-card {
+    background-color: color-mix(in oklab, var(--bg-elevated) 60%, transparent);
+    box-shadow: none;
+}
+
+.lazy-switch-card:hover {
+    background-color: light-dark(color-mix(in oklab, var(--bg-elevated) 55%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 65%, transparent));
+}
+
+.lazy-switch-card:has(.lazy-switch-input:checked) {
+    border-color: color-mix(in oklab, var(--accent-primary) 45%, var(--border-strong));
+    background-color: light-dark(color-mix(in oklab, var(--accent-primary) 4%, var(--bg-card)), color-mix(in oklab, var(--bg-elevated) 75%, transparent));
+}
+
+.lazy-switch-card:has(.lazy-switch-input:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}

@@ -1,0 +1,26 @@
+/* Sheet component styling (animations driven by WAAPI in components/sheet.js) */
+.lazy-sheet {
+    contain: layout style;
+    transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.lazy-sheet[data-stacked-behind] {
+    filter: brightness(0.92);
+}
+
+.lazy-sheet::backdrop {
+    background: rgb(0 0 0 / 0.45);
+}
+
+.lazy-sheet[data-level]:not([data-level="1"])::backdrop {
+    background: rgb(0 0 0 / 0.18);
+}
+
+.lazy-sheet[data-backdrop="blur"]::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(3px);
+}
+
+.lazy-sheet[data-backdrop="none"]::backdrop {
+    background: transparent;
+}

@@ -1,0 +1,96 @@
+/* Input component styling & browser normalization */
+.lazy-input-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-input-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-input-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-input-surface:has([aria-invalid="true"]) {
+    border-color: var(--status-danger);
+}
+
+.lazy-input-box:focus-within,
+.lazy-input-group:focus-within {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 10%, transparent);
+}
+
+.lazy-input-box:has([aria-invalid="true"]):focus-within {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+/* Group composition: flatten nested input/button chrome */
+.lazy-input-group > [data-lazy-input] {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+.lazy-input-group .lazy-input-box,
+.lazy-input-group > button,
+.lazy-input-group > a {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.lazy-input-group .lazy-input-box:focus-within {
+    box-shadow: none;
+}
+
+/* Strip native search cancel & decoration */
+.lazy-input-field::-webkit-search-cancel-button,
+.lazy-input-field::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* Subtle number spinners */
+.lazy-input-field[type="number"]::-webkit-inner-spin-button,
+.lazy-input-field[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.45;
+}
+
+/* Normalize browser autofill background */
+.lazy-input-field:-webkit-autofill,
+.lazy-input-field:-webkit-autofill:hover,
+.lazy-input-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-primary);
+    box-shadow: 0 0 0 1000px transparent inset;
+    transition: background-color 9999s ease-in-out 0s;
+}
+
+/* File input selector button */
+.lazy-input-file {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.lazy-input-file::file-selector-button {
+    margin-right: 0.625rem;
+    padding: 0.25rem 0.625rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 150ms ease;
+}
+
+.lazy-input-file::file-selector-button:hover {
+    opacity: 0.85;
+}

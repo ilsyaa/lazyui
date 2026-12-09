@@ -1,0 +1,53 @@
+/* Accordion component styling, indicator transitions & 60fps grid-template-rows expand */
+[data-lazy-accordion][data-icon-type="chevron"] [data-lazy-accordion-item][data-open="true"] > .lazy-accordion-trigger .lazy-accordion-indicator {
+    transform: rotate(180deg);
+    color: var(--text-primary);
+}
+
+[data-lazy-accordion][data-icon-type="plus"] [data-lazy-accordion-item][data-open="true"] > .lazy-accordion-trigger .lazy-accordion-indicator {
+    color: var(--text-primary);
+}
+
+.lazy-accordion-plus-v {
+    transform-origin: center;
+}
+
+[data-lazy-accordion][data-icon-type="plus"] [data-lazy-accordion-item][data-open="true"] > .lazy-accordion-trigger .lazy-accordion-plus-v {
+    opacity: 0;
+    transform: scaleY(0);
+}
+
+.lazy-accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lazy-accordion-panel-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+[data-lazy-accordion-content] {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-lazy-accordion-item][data-open="true"] > .lazy-accordion-panel {
+    grid-template-rows: 1fr;
+}
+
+[data-lazy-accordion-item][data-open="true"] > .lazy-accordion-panel [data-lazy-accordion-content] {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lazy-accordion-panel,
+    [data-lazy-accordion-content],
+    .lazy-accordion-indicator,
+    .lazy-accordion-plus-v {
+        transition: none;
+    }
+}

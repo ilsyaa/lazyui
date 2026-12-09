@@ -1,0 +1,15 @@
+{
+    "name": "crud",
+    "label": "CRUD Resource (Multi-Page)",
+    "description": "DataTable SSR CRUD module with separate index, create, show, and edit pages using wire:navigate.",
+    "requires": [
+        "alert",
+        "button",
+        "datatable",
+        "dropdown",
+        "form",
+        "input",
+        "layout",
+        "toast"
+    ]
+}

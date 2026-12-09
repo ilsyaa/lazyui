@@ -1,0 +1,48 @@
+/* Popover component styling & adaptive surface */
+.lazy-popover-panel {
+    box-shadow:
+        0 18px 40px -10px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.62)),
+        0 4px 12px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35)),
+        0 0 0 1px light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-popover-panel {
+    box-shadow: 0 10px 24px -8px light-dark(rgb(9 9 11 / 0.08), rgb(0 0 0 / 0.45));
+    border: 1px solid var(--border-subtle);
+}
+
+html[theme-style="flat"] .lazy-popover-panel {
+    box-shadow: 0 0 0 1px light-dark(rgb(9 9 11 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+.lazy-popover-arrow {
+    box-shadow: -1px -1px 0 0 light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] .lazy-popover-arrow {
+    box-shadow: -1px -1px 0 0 var(--border-subtle);
+}
+
+[data-lazy-popover-panel][data-placement="top"] .lazy-popover-arrow {
+    box-shadow: 1px 1px 0 0 light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] [data-lazy-popover-panel][data-placement="top"] .lazy-popover-arrow {
+    box-shadow: 1px 1px 0 0 var(--border-subtle);
+}
+
+[data-lazy-popover-panel][data-placement="left"] .lazy-popover-arrow {
+    box-shadow: 1px -1px 0 0 light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] [data-lazy-popover-panel][data-placement="left"] .lazy-popover-arrow {
+    box-shadow: 1px -1px 0 0 var(--border-subtle);
+}
+
+[data-lazy-popover-panel][data-placement="right"] .lazy-popover-arrow {
+    box-shadow: -1px 1px 0 0 light-dark(rgb(9 9 11 / 0.06), rgb(255 255 255 / 0.08));
+}
+
+html[theme-style="border"] [data-lazy-popover-panel][data-placement="right"] .lazy-popover-arrow {
+    box-shadow: -1px 1px 0 0 var(--border-subtle);
+}

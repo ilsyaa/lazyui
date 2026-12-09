@@ -1,0 +1,1442 @@
+import { Editor, Extension, Node } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import StarterKit from '@tiptap/starter-kit';
+import CharacterCount from '@tiptap/extension-character-count';
+import Highlight from '@tiptap/extension-highlight';
+import Image from '@tiptap/extension-image';
+import Placeholder from '@tiptap/extension-placeholder';
+import Subscript from '@tiptap/extension-subscript';
+import Superscript from '@tiptap/extension-superscript';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import TaskItem from '@tiptap/extension-task-item';
+import TaskList from '@tiptap/extension-task-list';
+import TextAlign from '@tiptap/extension-text-align';
+import { Color, TextStyle } from '@tiptap/extension-text-style';
+import { animate, LazyBaseComponent, LazyUI, prefersReducedMotion } from '../core/index.js';
+
+const activeInstances = new Set();
+const searchHighlightKey = new PluginKey('lazyTiptapSearchHighlight');
+
+function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const SearchHighlight = Extension.create({
+    name: 'lazySearchHighlight',
+
+    addStorage() {
+        return {
+            matches: [],
+            activeIndex: -1,
+        };
+    },
+
+    addProseMirrorPlugins() {
+        const storage = this.storage;
+
+        return [
+            new Plugin({
+                key: searchHighlightKey,
+                props: {
+                    decorations(state) {
+                        if (!storage.matches.length) {
+                            return DecorationSet.empty;
+                        }
+                        const decos = storage.matches
+                            .filter((m) => m.from >= 0 && m.to <= state.doc.content.size && m.from < m.to)
+                            .map((m, idx) =>
+                                Decoration.inline(m.from, m.to, {
+                                    class:
+                                        idx === storage.activeIndex
+                                            ? 'lazy-tiptap-search-match lazy-tiptap-search-match-active'
+                                            : 'lazy-tiptap-search-match',
+                                })
+                            );
+                        return DecorationSet.create(state.doc, decos);
+                    },
+                },
+            }),
+        ];
+    },
+});
+
+function isSafeUrl(url, allowMailto = true) {
+    const trimmed = String(url || '').trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith('#') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+        return true;
+    }
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return true;
+        return allowMailto && parsed.protocol === 'mailto:';
+    } catch {
+        return false;
+    }
+}
+
+function stripUploadPlaceholders(html) {
+    if (!html) return '';
+    return html.replace(/<div[^>]*data-tiptap-image-upload[^>]*>.*?<\/div>/gis, '').trim();
+}
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
+function formatFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function createImageUploadNode(cfg) {
+    const mode = cfg.imageMode || (cfg.uploadUrl ? 'both' : 'url');
+    const allowUpload = mode === 'upload' || mode === 'both';
+    const allowUrl = mode === 'url' || mode === 'both';
+    const maxSizeMb = Number(cfg.maxImageSize) || 5;
+    const uploadUrl = cfg.uploadUrl || null;
+    const uploadField = cfg.uploadField || 'image';
+
+    return Node.create({
+        name: 'imageUpload',
+        group: 'block',
+        atom: true,
+        selectable: true,
+        draggable: false,
+
+        parseHTML() {
+            return [{ tag: 'div[data-tiptap-image-upload]' }];
+        },
+
+        renderHTML() {
+            return ['div', { 'data-tiptap-image-upload': '' }];
+        },
+
+        addNodeView() {
+            return ({ editor, getPos }) => {
+                const dom = document.createElement('div');
+                dom.className = 'lazy-tiptap-upload-card';
+                dom.setAttribute('data-tiptap-image-upload', '');
+                dom.contentEditable = 'false';
+
+                const replaceWithImage = (src, alt = '') => {
+                    const pos = typeof getPos === 'function' ? getPos() : null;
+                    if (pos === null || pos === undefined) return;
+                    editor
+                        .chain()
+                        .focus()
+                        .deleteRange({ from: pos, to: pos + 1 })
+                        .insertContentAt(pos, {
+                            type: 'image',
+                            attrs: { src, alt },
+                        })
+                        .run();
+                };
+
+                const removeSelf = () => {
+                    const pos = typeof getPos === 'function' ? getPos() : null;
+                    if (pos === null || pos === undefined) return;
+                    editor.chain().focus().deleteRange({ from: pos, to: pos + 1 }).run();
+                };
+
+                // Close button
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'lazy-tiptap-upload-close';
+                closeBtn.title = 'Remove block';
+                closeBtn.setAttribute('aria-label', 'Remove image block');
+                closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+                closeBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    removeSelf();
+                });
+                dom.appendChild(closeBtn);
+
+                const statusEl = document.createElement('p');
+                statusEl.className = 'lazy-tiptap-upload-status';
+                statusEl.hidden = true;
+
+                const showStatus = (message, isError = false) => {
+                    statusEl.textContent = message;
+                    statusEl.dataset.error = isError ? 'true' : 'false';
+                    statusEl.hidden = !message;
+                };
+
+                // Upload Dropzone section
+                if (allowUpload) {
+                    const dropzone = document.createElement('div');
+                    dropzone.className = 'lazy-tiptap-dropzone';
+
+                    if (!uploadUrl) {
+                        dropzone.innerHTML = `
+                            <div class="lazy-tiptap-upload-icon">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                <span class="lazy-tiptap-upload-badge">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                                </span>
+                            </div>
+                            <p class="lazy-tiptap-upload-title">Upload endpoint not configured</p>
+                            <p class="lazy-tiptap-upload-sub">Set <code>upload-url="/your-upload-endpoint"</code> on <code>&lt;x-lazy::tiptap&gt;</code> to enable file uploads.</p>
+                        `;
+                    } else {
+                        const fileInput = document.createElement('input');
+                        fileInput.type = 'file';
+                        fileInput.accept = 'image/*';
+                        fileInput.hidden = true;
+
+                        dropzone.innerHTML = `
+                            <div class="lazy-tiptap-upload-icon">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                <span class="lazy-tiptap-upload-badge">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                                </span>
+                            </div>
+                            <p class="lazy-tiptap-upload-title"><span class="underline underline-offset-2">Click to upload</span> or drag and drop</p>
+                            <p class="lazy-tiptap-upload-sub">PNG, JPG, GIF, WEBP up to ${maxSizeMb}MB.</p>
+                        `;
+                        dropzone.appendChild(fileInput);
+
+                        const progressCard = document.createElement('div');
+                        progressCard.className = 'lazy-tiptap-progress-card';
+                        progressCard.hidden = true;
+                        progressCard.innerHTML = `
+                            <div class="lazy-tiptap-progress-fill" data-progress-fill style="width: 0%"></div>
+                            <div class="lazy-tiptap-progress-inner">
+                                <div class="lazy-tiptap-progress-left">
+                                    <span class="lazy-tiptap-progress-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
+                                    </span>
+                                    <div class="lazy-tiptap-progress-meta">
+                                        <span class="lazy-tiptap-progress-name" data-progress-name></span>
+                                        <span class="lazy-tiptap-progress-size" data-progress-size></span>
+                                    </div>
+                                </div>
+                                <div class="lazy-tiptap-progress-right">
+                                    <span class="lazy-tiptap-progress-pct" data-progress-pct>0%</span>
+                                    <button type="button" class="lazy-tiptap-progress-cancel" data-progress-cancel title="Cancel upload" aria-label="Cancel upload">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+
+                        let activeXhr = null;
+
+                        const setUploadingUI = (active) => {
+                            dom.dataset.uploading = active ? 'true' : 'false';
+                            progressCard.hidden = !active;
+                            dropzone.hidden = active;
+                            closeBtn.hidden = active;
+                            dom.querySelectorAll('.lazy-tiptap-upload-divider, .lazy-tiptap-upload-url-row').forEach((el) => {
+                                el.hidden = active;
+                            });
+                        };
+
+                        progressCard.querySelector('[data-progress-cancel]')?.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (activeXhr) {
+                                activeXhr.abort();
+                                activeXhr = null;
+                            }
+                            setUploadingUI(false);
+                            showStatus('Upload cancelled.', false);
+                        });
+
+                        const handleFile = (file) => {
+                            if (!file) return;
+                            if (!file.type.startsWith('image/')) {
+                                showStatus('Only image files are allowed.', true);
+                                return;
+                            }
+                            if (file.size > maxSizeMb * 1024 * 1024) {
+                                showStatus(`File exceeds ${maxSizeMb}MB limit.`, true);
+                                return;
+                            }
+
+                            showStatus('', false);
+                            const fillEl = progressCard.querySelector('[data-progress-fill]');
+                            const nameEl = progressCard.querySelector('[data-progress-name]');
+                            const sizeEl = progressCard.querySelector('[data-progress-size]');
+                            const pctEl = progressCard.querySelector('[data-progress-pct]');
+
+                            if (nameEl) nameEl.textContent = file.name;
+                            if (sizeEl) sizeEl.textContent = formatFileSize(file.size);
+
+                            const setProgress = (pct) => {
+                                const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+                                if (fillEl) fillEl.style.width = `${clamped}%`;
+                                if (pctEl) pctEl.textContent = `${clamped}%`;
+                            };
+
+                            setProgress(6);
+                            setUploadingUI(true);
+
+                            const formData = new FormData();
+                            formData.append(uploadField, file);
+
+                            const xhr = new XMLHttpRequest();
+                            activeXhr = xhr;
+                            xhr.open('POST', uploadUrl, true);
+                            xhr.withCredentials = true;
+                            xhr.setRequestHeader('Accept', 'application/json');
+                            const csrf = getCsrfToken();
+                            if (csrf) xhr.setRequestHeader('X-CSRF-TOKEN', csrf);
+
+                            xhr.upload.addEventListener('progress', (event) => {
+                                if (event.lengthComputable && event.total > 0) {
+                                    const pct = Math.min(95, (event.loaded / event.total) * 100);
+                                    setProgress(pct);
+                                }
+                            });
+
+                            xhr.addEventListener('load', () => {
+                                activeXhr = null;
+                                fileInput.value = '';
+
+                                if (xhr.status < 200 || xhr.status >= 300) {
+                                    let message = `Upload failed (${xhr.status})`;
+                                    try {
+                                        const errJson = JSON.parse(xhr.responseText || '{}');
+                                        if (errJson?.message) message = errJson.message;
+                                    } catch {}
+                                    setUploadingUI(false);
+                                    showStatus(message, true);
+                                    return;
+                                }
+
+                                try {
+                                    const data = JSON.parse(xhr.responseText || '{}');
+                                    const uploadedUrl = data?.url || data?.src || data?.path || '';
+                                    if (!isSafeUrl(uploadedUrl, false)) {
+                                        throw new Error('Server did not return a valid image URL.');
+                                    }
+
+                                    setProgress(100);
+                                    setTimeout(() => {
+                                        replaceWithImage(uploadedUrl, file.name.replace(/\.[^.]+$/, ''));
+                                    }, 220);
+                                } catch (err) {
+                                    setUploadingUI(false);
+                                    showStatus(err?.message || 'Upload failed. Please try again.', true);
+                                }
+                            });
+
+                            xhr.addEventListener('error', () => {
+                                activeXhr = null;
+                                fileInput.value = '';
+                                setUploadingUI(false);
+                                showStatus('Network error during upload. Please try again.', true);
+                            });
+
+                            xhr.send(formData);
+                        };
+
+                        dropzone.addEventListener('click', () => fileInput.click());
+                        fileInput.addEventListener('change', () => handleFile(fileInput.files?.[0]));
+
+                        dropzone.addEventListener('dragover', (e) => {
+                            e.preventDefault();
+                            dropzone.dataset.dragging = 'true';
+                        });
+                        dropzone.addEventListener('dragleave', () => {
+                            dropzone.dataset.dragging = 'false';
+                        });
+                        dropzone.addEventListener('drop', (e) => {
+                            e.preventDefault();
+                            dropzone.dataset.dragging = 'false';
+                            handleFile(e.dataTransfer?.files?.[0]);
+                        });
+
+                        dom.appendChild(progressCard);
+                    }
+
+                    dom.appendChild(dropzone);
+                }
+
+                // URL insert section
+                if (allowUrl) {
+                    if (allowUpload) {
+                        const divider = document.createElement('div');
+                        divider.className = 'lazy-tiptap-upload-divider';
+                        divider.innerHTML = '<span>or paste image URL</span>';
+                        dom.appendChild(divider);
+                    }
+
+                    const form = document.createElement('div');
+                    form.className = 'lazy-tiptap-upload-url-row';
+
+                    const urlInput = document.createElement('input');
+                    urlInput.type = 'url';
+                    urlInput.placeholder = 'https://example.com/image.png';
+                    urlInput.className = 'lazy-tiptap-upload-input';
+
+                    const altInput = document.createElement('input');
+                    altInput.type = 'text';
+                    altInput.placeholder = 'Alt text (optional)';
+                    altInput.className = 'lazy-tiptap-upload-input lazy-tiptap-upload-alt';
+
+                    const submitBtn = document.createElement('button');
+                    submitBtn.type = 'button';
+                    submitBtn.className = 'lazy-tiptap-upload-submit';
+                    submitBtn.textContent = 'Insert';
+
+                    const submitUrl = () => {
+                        const raw = urlInput.value.trim();
+                        if (!raw) {
+                            showStatus('Please enter an image URL.', true);
+                            urlInput.focus();
+                            return;
+                        }
+                        if (!isSafeUrl(raw, false)) {
+                            showStatus('Invalid URL. Use https://, http://, or a relative /path.', true);
+                            urlInput.focus();
+                            return;
+                        }
+                        replaceWithImage(raw, altInput.value.trim());
+                    };
+
+                    submitBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        submitUrl();
+                    });
+
+                    const onKey = (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            submitUrl();
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            removeSelf();
+                        }
+                    };
+                    urlInput.addEventListener('keydown', onKey);
+                    altInput.addEventListener('keydown', onKey);
+
+                    form.append(urlInput, altInput, submitBtn);
+                    dom.appendChild(form);
+
+                    if (!allowUpload) {
+                        queueMicrotask(() => urlInput.focus());
+                    }
+                }
+
+                dom.appendChild(statusEl);
+
+                if (!prefersReducedMotion()) {
+                    queueMicrotask(() => {
+                        animate(
+                            dom,
+                            { opacity: [0, 1], y: [-6, 0], scale: [0.98, 1] },
+                            { type: 'spring', stiffness: 420, damping: 24, mass: 0.6 },
+                        );
+                    });
+                }
+
+                return {
+                    dom,
+                    stopEvent: () => true,
+                    ignoreMutation: () => true,
+                };
+            };
+        },
+    });
+}
+
+function buildExtensions(cfg) {
+    const tools = new Set(Array.isArray(cfg.tools) ? cfg.tools : []);
+    const has = (name) => tools.has(name);
+
+    const extensions = [
+        StarterKit.configure({
+            heading: has('heading') ? { levels: [1, 2, 3, 4] } : false,
+            bold: has('bold') ? {} : false,
+            italic: has('italic') ? {} : false,
+            underline: has('underline') ? {} : false,
+            strike: has('strike') ? {} : false,
+            code: has('code') || has('codeBlock') ? {} : false,
+            codeBlock: has('codeBlock') ? {} : false,
+            blockquote: has('blockquote') ? {} : false,
+            bulletList: has('bulletList') ? {} : false,
+            orderedList: has('orderedList') ? {} : false,
+            horizontalRule: has('horizontalRule') ? {} : false,
+            undoRedo: has('undo') || has('redo') ? {} : false,
+            link: has('link')
+                ? {
+                    openOnClick: false,
+                    autolink: true,
+                    HTMLAttributes: {
+                        rel: 'noopener noreferrer',
+                    },
+                }
+                : false,
+        }),
+        Placeholder.configure({
+            placeholder: cfg.placeholder || 'Start writing...',
+        }),
+    ];
+
+    if (cfg.showCount || cfg.maxlength) {
+        extensions.push(
+            CharacterCount.configure({
+                limit: cfg.maxlength || null,
+            })
+        );
+    }
+
+    if (has('highlight')) {
+        extensions.push(Highlight.configure({ multicolor: true }));
+    }
+
+    if (has('subscript')) {
+        extensions.push(Subscript);
+    }
+
+    if (has('superscript')) {
+        extensions.push(Superscript);
+    }
+
+    if (has('align')) {
+        const alignTypes = ['paragraph'];
+        if (has('heading')) alignTypes.push('heading');
+        if (has('image')) alignTypes.push('image');
+
+        extensions.push(
+            TextAlign.configure({
+                types: alignTypes,
+            })
+        );
+    }
+
+    if (has('taskList')) {
+        extensions.push(TaskList, TaskItem.configure({ nested: true }));
+    }
+
+    if (has('image')) {
+        extensions.push(
+            Image.configure({
+                allowBase64: false,
+            }),
+            createImageUploadNode(cfg)
+        );
+    }
+
+    if (has('table')) {
+        extensions.push(
+            Table.configure({ resizable: false }),
+            TableRow,
+            TableHeader,
+            TableCell
+        );
+    }
+
+    if (has('color')) {
+        extensions.push(TextStyle, Color);
+    }
+
+    if (has('search')) {
+        extensions.push(SearchHighlight);
+    }
+
+    return extensions;
+}
+
+class TiptapComponent extends LazyBaseComponent {
+    static DATA_KEY = 'lazy.tiptap';
+    static EVENT_PREFIX = 'lazy-tiptap-';
+
+    constructor(element) {
+        super(element);
+        this.contentEl = element.querySelector('[data-lazy-tiptap-content]');
+        this.inputEl = element.querySelector('[data-lazy-tiptap-input]');
+        this.countEl = element.querySelector('[data-lazy-tiptap-count]');
+        this.tableBarEl = element.querySelector('[data-tiptap-table-bar]');
+        this.headingLabelEl = element.querySelector('[data-tiptap-heading-label]');
+        this.config = this.parseConfig();
+        this.editor = null;
+        this.searchMatches = [];
+        this.searchIndex = -1;
+        this.openOverlay = null;
+        this.overlayAnims = new Map();
+        this.repositionBound = () => this.repositionOpenOverlay();
+
+        if (this.contentEl && this.inputEl) {
+            this.mount();
+        }
+    }
+
+    parseConfig() {
+        try {
+            return JSON.parse(this.element.dataset.tiptapConfig || '{}');
+        } catch {
+            return {};
+        }
+    }
+
+    mount() {
+        this.destroy();
+        this.contentEl.innerHTML = '';
+
+        const initialHtml = this.inputEl.value || '';
+
+        this.editor = new Editor({
+            element: this.contentEl,
+            extensions: buildExtensions(this.config),
+            content: initialHtml,
+            editable: this.config.editable !== false,
+            onUpdate: ({ editor }) => {
+                if (editor.isDestroyed) return;
+                const html = editor.isEmpty ? '' : stripUploadPlaceholders(editor.getHTML());
+                if (this.inputEl.value !== html) {
+                    this.inputEl.value = html;
+                    this.inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    this.inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    this.emit('lazy-tiptap-change', { id: this.element.id, html, text: editor.getText() });
+                }
+                this.syncUI();
+                const searchMenu = this.element.querySelector('[data-tiptap-dropdown-menu="search"]');
+                if (searchMenu && !searchMenu.hidden) {
+                    this.runSearch(false);
+                }
+            },
+            onSelectionUpdate: () => {
+                if (this.editor?.isDestroyed) return;
+                this.syncUI();
+            },
+        });
+
+        this.syncUI();
+        activeInstances.add(this);
+    }
+
+    syncUI() {
+        if (!this.editor) return;
+
+        this.updateToolbarStates();
+        this.updateCounter();
+        this.updateTableBar();
+    }
+
+    updateToolbarStates() {
+        const buttons = this.element.querySelectorAll('[data-tiptap-cmd]');
+        buttons.forEach((btn) => {
+            const cmd = btn.getAttribute('data-tiptap-cmd');
+            let active = false;
+            let disabled = false;
+
+            if (cmd === 'paragraph') {
+                active = this.editor.isActive('paragraph');
+            } else if (cmd?.startsWith('heading:')) {
+                const level = Number(cmd.split(':')[1]);
+                active = this.editor.isActive('heading', { level });
+            } else if (cmd?.startsWith('align:')) {
+                const align = cmd.split(':')[1];
+                active = this.editor.isActive({ textAlign: align });
+            } else if (cmd === 'undo') {
+                disabled = !this.editor.can().undo();
+            } else if (cmd === 'redo') {
+                disabled = !this.editor.can().redo();
+            } else if (cmd === 'table') {
+                active = this.editor.isActive('table');
+            } else if (cmd === 'fullscreen') {
+                active = this.element.getAttribute('data-fullscreen') === 'true';
+            } else if (cmd === 'horizontalRule' || cmd === 'clearFormat' || cmd === 'image') {
+                active = false;
+            } else if (cmd) {
+                active = this.editor.isActive(cmd);
+            }
+
+            btn.setAttribute('data-active', active ? 'true' : 'false');
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.disabled = disabled;
+        });
+
+        // Heading dropdown active label & state
+        const headingTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="heading"]');
+        if (headingTrigger && this.headingLabelEl) {
+            let activeHeading = null;
+            for (const level of [1, 2, 3, 4]) {
+                if (this.editor.isActive('heading', { level })) {
+                    activeHeading = `H${level}`;
+                    break;
+                }
+            }
+            this.headingLabelEl.textContent = activeHeading || 'H';
+            headingTrigger.setAttribute('data-active', activeHeading ? 'true' : 'false');
+        }
+
+        // List dropdown active state
+        const listTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="list"]');
+        if (listTrigger) {
+            const listActive =
+                this.editor.isActive('bulletList') ||
+                this.editor.isActive('orderedList') ||
+                this.editor.isActive('taskList');
+            listTrigger.setAttribute('data-active', listActive ? 'true' : 'false');
+        }
+
+        // Highlight dropdown active state
+        const highlightTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="highlight"]');
+        if (highlightTrigger) {
+            highlightTrigger.setAttribute('data-active', this.editor.isActive('highlight') ? 'true' : 'false');
+        }
+
+        // Link dropdown active state
+        const linkTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="link"]');
+        if (linkTrigger) {
+            linkTrigger.setAttribute('data-active', this.editor.isActive('link') ? 'true' : 'false');
+        }
+
+        // Search dropdown active state
+        const searchTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="search"]');
+        if (searchTrigger) {
+            searchTrigger.setAttribute('data-active', this.openOverlay === 'search' ? 'true' : 'false');
+        }
+
+        // Table dropdown active state
+        const tableTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="table"]');
+        if (tableTrigger) {
+            tableTrigger.setAttribute('data-active', this.editor.isActive('table') ? 'true' : 'false');
+        }
+    }
+
+    updateCounter() {
+        if (!this.countEl || !this.editor?.storage?.characterCount) return;
+
+        const chars = this.editor.storage.characterCount.characters();
+        const words = this.editor.storage.characterCount.words();
+        const limit = this.config.maxlength;
+
+        this.countEl.textContent = limit
+            ? `${words} words · ${chars} / ${limit} chars`
+            : `${words} words · ${chars} chars`;
+    }
+
+    updateTableBar() {
+        if (!this.tableBarEl || !this.editor) return;
+        this.tableBarEl.hidden = !this.editor.isActive('table');
+    }
+
+    positionOverlay(name, trigger, menu) {
+        const rect = trigger.getBoundingClientRect();
+        const pad = 8;
+        const gap = 8;
+
+        menu.style.top = '0px';
+        menu.style.left = '0px';
+
+        const menuRect = menu.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        let left;
+        if (name === 'search') {
+            left = rect.right - menuRect.width;
+        } else if (name === 'highlight' || name === 'link' || name === 'table') {
+            left = rect.left + rect.width / 2 - menuRect.width / 2;
+        } else {
+            left = rect.left;
+        }
+
+        left = Math.max(pad, Math.min(left, vw - menuRect.width - pad));
+
+        let top = rect.bottom + gap;
+        let originY = 'top';
+        if (top + menuRect.height > vh - pad && rect.top - gap - menuRect.height >= pad) {
+            top = rect.top - gap - menuRect.height;
+            originY = 'bottom';
+        }
+
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+
+        const originX = name === 'search' ? 'right' : (name === 'highlight' || name === 'link' || name === 'table' ? 'center' : 'left');
+        menu.style.transformOrigin = `${originY} ${originX}`;
+        menu.dataset.placement = originY;
+    }
+
+    repositionOpenOverlay() {
+        if (!this.openOverlay) return;
+        const menu = this.element.querySelector(`[data-tiptap-dropdown-menu="${this.openOverlay}"]`);
+        const trigger = this.element.querySelector(`[data-tiptap-dropdown-trigger="${this.openOverlay}"]`);
+        if (menu && trigger && !menu.hidden) {
+            this.positionOverlay(this.openOverlay, trigger, menu);
+        }
+    }
+
+    closeOverlay(name, immediate = false) {
+        const menu = this.element.querySelector(`[data-tiptap-dropdown-menu="${name}"]`);
+        const trigger = this.element.querySelector(`[data-tiptap-dropdown-trigger="${name}"]`);
+        if (!menu || menu.hidden) return;
+
+        if (this.openOverlay === name) {
+            this.openOverlay = null;
+            window.removeEventListener('scroll', this.repositionBound, true);
+            window.removeEventListener('resize', this.repositionBound);
+        }
+        trigger?.setAttribute('aria-expanded', 'false');
+
+        if (name === 'search') {
+            this.clearSearchHighlights();
+        }
+
+        this.overlayAnims.get(name)?.stop?.();
+
+        const finalize = () => {
+            if (this.openOverlay === name) return;
+            menu.hidden = true;
+            menu.style.opacity = '';
+            menu.style.transform = '';
+            menu.style.transformOrigin = '';
+        };
+
+        if (immediate || prefersReducedMotion()) {
+            finalize();
+            return;
+        }
+
+        const isTop = menu.dataset.placement === 'bottom';
+        const anim = animate(
+            menu,
+            { opacity: [1, 0], y: [0, isTop ? 4 : -4], scale: [1, 0.97] },
+            { duration: 0.11, ease: [0.32, 0.72, 0, 1] },
+        );
+        this.overlayAnims.set(name, anim);
+        anim.then(finalize);
+    }
+
+    closeDropdowns(immediate = false) {
+        this.element.querySelectorAll('[data-tiptap-dropdown-menu]').forEach((menu) => {
+            const name = menu.getAttribute('data-tiptap-dropdown-menu');
+            if (name && !menu.hidden) {
+                this.closeOverlay(name, immediate);
+            }
+        });
+        this.openOverlay = null;
+        window.removeEventListener('scroll', this.repositionBound, true);
+        window.removeEventListener('resize', this.repositionBound);
+        this.updateToolbarStates();
+    }
+
+    toggleDropdown(name) {
+        const menu = this.element.querySelector(`[data-tiptap-dropdown-menu="${name}"]`);
+        const trigger = this.element.querySelector(`[data-tiptap-dropdown-trigger="${name}"]`);
+        if (!menu || !trigger) return;
+
+        const shouldOpen = this.openOverlay !== name;
+        this.closeDropdowns(shouldOpen);
+
+        if (!shouldOpen) return;
+
+        this.overlayAnims.get(name)?.stop?.();
+        this.openOverlay = name;
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        this.positionOverlay(name, trigger, menu);
+        window.addEventListener('scroll', this.repositionBound, true);
+        window.addEventListener('resize', this.repositionBound);
+        this.updateToolbarStates();
+
+        if (!prefersReducedMotion()) {
+            const isTop = menu.dataset.placement === 'bottom';
+            const anim = animate(
+                menu,
+                { opacity: [0, 1], y: [isTop ? 6 : -6, 0], scale: [0.95, 1] },
+                { type: 'spring', stiffness: 450, damping: 17, mass: 0.58 },
+            );
+            this.overlayAnims.set(name, anim);
+        }
+
+        if (name === 'link') {
+            const input = menu.querySelector('[data-tiptap-link-input]');
+            const openBtn = menu.querySelector('[data-tiptap-link-open]');
+            const href = this.editor?.getAttributes('link')?.href || '';
+            if (input) {
+                input.value = href;
+                queueMicrotask(() => {
+                    input.focus();
+                    input.select();
+                });
+            }
+            if (openBtn) {
+                const valid = Boolean(href && isSafeUrl(href, true));
+                openBtn.href = valid ? href : '#';
+                openBtn.setAttribute('data-disabled', valid ? 'false' : 'true');
+            }
+        } else if (name === 'search') {
+            const input = menu.querySelector('[data-tiptap-search-input]');
+            this.runSearch(false);
+            if (input) {
+                queueMicrotask(() => {
+                    input.focus();
+                    input.select();
+                });
+            }
+        } else if (name === 'table') {
+            this.previewTableGrid(3, 3);
+        }
+    }
+
+    closePanels() {
+        this.element.querySelectorAll('[data-tiptap-panel]').forEach((panel) => {
+            panel.hidden = true;
+        });
+        this.updateToolbarStates();
+    }
+
+    togglePanel(name) {
+        const target = this.element.querySelector(`[data-tiptap-panel="${name}"]`);
+        if (!target) return;
+
+        const shouldOpen = target.hidden;
+        this.closeDropdowns();
+        this.closePanels();
+
+        if (!shouldOpen) return;
+
+        target.hidden = false;
+        this.updateToolbarStates();
+
+        if (name === 'search') {
+            const searchInput = target.querySelector('[data-tiptap-search-input]');
+            const status = target.querySelector('[data-tiptap-search-status]');
+            if (status) status.textContent = '';
+            this.searchCursor = 0;
+            if (searchInput) {
+                searchInput.focus();
+                searchInput.select();
+            }
+        }
+    }
+
+    setFullscreen(enabled) {
+        const isFs = Boolean(enabled);
+        this.element.setAttribute('data-fullscreen', isFs ? 'true' : 'false');
+
+        const enterIcon = this.element.querySelector('[data-tiptap-fs-enter]');
+        const exitIcon = this.element.querySelector('[data-tiptap-fs-exit]');
+        enterIcon?.classList.toggle('hidden', isFs);
+        exitIcon?.classList.toggle('hidden', !isFs);
+
+        const anyFs = Array.from(activeInstances).some(
+            (inst) => inst.element.getAttribute('data-fullscreen') === 'true'
+        );
+        document.body.style.overflow = anyFs ? 'hidden' : '';
+
+        this.updateToolbarStates();
+        if (isFs && this.editor && !this.editor.isDestroyed) {
+            this.editor.commands.focus();
+        }
+    }
+
+    toggleFullscreen() {
+        const current = this.element.getAttribute('data-fullscreen') === 'true';
+        this.setFullscreen(!current);
+    }
+
+    runCommand(cmd) {
+        if (!this.editor) return;
+
+        if (cmd === 'search') {
+            this.togglePanel('search');
+            return;
+        }
+        if (cmd === 'fullscreen') {
+            this.toggleFullscreen();
+            return;
+        }
+        if (cmd === 'image') {
+            this.closeDropdowns();
+            this.editor.chain().focus().insertContent({ type: 'imageUpload' }).run();
+            return;
+        }
+
+        const chain = this.editor.chain().focus();
+
+        if (cmd === 'paragraph') chain.setParagraph().run();
+        else if (cmd.startsWith('heading:')) chain.toggleHeading({ level: Number(cmd.split(':')[1]) }).run();
+        else if (cmd === 'bold') chain.toggleBold().run();
+        else if (cmd === 'italic') chain.toggleItalic().run();
+        else if (cmd === 'underline') chain.toggleUnderline().run();
+        else if (cmd === 'strike') chain.toggleStrike().run();
+        else if (cmd === 'subscript') chain.toggleSubscript().run();
+        else if (cmd === 'superscript') chain.toggleSuperscript().run();
+        else if (cmd === 'code') chain.toggleCode().run();
+        else if (cmd.startsWith('align:')) chain.setTextAlign(cmd.split(':')[1]).run();
+        else if (cmd === 'bulletList') chain.toggleBulletList().run();
+        else if (cmd === 'orderedList') chain.toggleOrderedList().run();
+        else if (cmd === 'taskList') chain.toggleTaskList().run();
+        else if (cmd === 'blockquote') chain.toggleBlockquote().run();
+        else if (cmd === 'codeBlock') chain.toggleCodeBlock().run();
+        else if (cmd === 'horizontalRule') chain.setHorizontalRule().run();
+        else if (cmd === 'table') chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+        else if (cmd === 'clearFormat') chain.unsetAllMarks().clearNodes().run();
+        else if (cmd === 'undo') chain.undo().run();
+        else if (cmd === 'redo') chain.redo().run();
+
+        this.closeDropdowns();
+    }
+
+    applyHighlight(color) {
+        if (!this.editor) return;
+        if (color === 'unset') {
+            this.editor.chain().focus().unsetHighlight().run();
+        } else {
+            this.editor.chain().focus().setHighlight({ color }).run();
+        }
+        this.closeDropdowns();
+    }
+
+    previewTableGrid(rows, cols) {
+        const label = this.element.querySelector('[data-tiptap-table-label]');
+        if (label) {
+            label.textContent = `${rows} × ${cols}`;
+        }
+        this.element.querySelectorAll('[data-tiptap-table-cell]').forEach((cell) => {
+            const r = Number(cell.getAttribute('data-row'));
+            const c = Number(cell.getAttribute('data-col'));
+            cell.setAttribute('data-active', r <= rows && c <= cols ? 'true' : 'false');
+        });
+    }
+
+    insertTableSize(rows, cols) {
+        if (!this.editor) return;
+        const withHeaderRow = Boolean(this.element.querySelector('[data-tiptap-table-header]')?.checked ?? true);
+        this.editor.chain().focus().insertTable({ rows, cols, withHeaderRow }).run();
+        this.closeDropdowns();
+    }
+
+    runTableCommand(cmd) {
+        if (!this.editor) return;
+        const chain = this.editor.chain().focus();
+        if (typeof chain[cmd] === 'function') {
+            chain[cmd]().run();
+        }
+    }
+
+    applyLink() {
+        const input = this.element.querySelector('[data-tiptap-link-input]');
+        if (!input || !this.editor) return;
+
+        const url = input.value.trim();
+        if (!url) {
+            this.editor.chain().focus().extendMarkRange('link').unsetLink().run();
+            this.closeDropdowns();
+            return;
+        }
+
+        const normalized = /^https?:\/\/|^mailto:|^\/|^#/i.test(url) ? url : `https://${url}`;
+        if (!isSafeUrl(normalized, true)) return;
+
+        this.editor.chain().focus().extendMarkRange('link').setLink({ href: normalized, target: '_blank' }).run();
+        this.closeDropdowns();
+    }
+
+    unsetLink() {
+        this.editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+        this.closeDropdowns();
+    }
+
+    buildSearchRegex() {
+        const input = this.element.querySelector('[data-tiptap-search-input]');
+        const fieldWrap = this.element.querySelector('[data-tiptap-search-field]');
+        const term = input?.value || '';
+
+        if (fieldWrap) fieldWrap.dataset.invalid = 'false';
+        if (!term) return null;
+
+        const matchCase = Boolean(this.element.querySelector('[data-tiptap-search-case]')?.checked);
+        const wholeWords = Boolean(this.element.querySelector('[data-tiptap-search-whole]')?.checked);
+        const useRegex = Boolean(this.element.querySelector('[data-tiptap-search-regex]')?.checked);
+
+        let pattern = useRegex ? term : escapeRegExp(term);
+        if (wholeWords) {
+            pattern = `\\b(?:${pattern})\\b`;
+        }
+
+        try {
+            return new RegExp(pattern, matchCase ? 'g' : 'gi');
+        } catch {
+            if (fieldWrap) fieldWrap.dataset.invalid = 'true';
+            return null;
+        }
+    }
+
+    clearSearchHighlights() {
+        this.searchMatches = [];
+        this.searchIndex = -1;
+        if (this.editor?.storage?.lazySearchHighlight) {
+            this.editor.storage.lazySearchHighlight.matches = [];
+            this.editor.storage.lazySearchHighlight.activeIndex = -1;
+            this.editor.view.dispatch(this.editor.state.tr.setMeta(searchHighlightKey, true));
+        }
+    }
+
+    syncSearchDecorations(scrollToActive = false) {
+        if (!this.editor) return;
+
+        const countEl = this.element.querySelector('[data-tiptap-search-count]');
+        const prevBtn = this.element.querySelector('[data-tiptap-search-prev]');
+        const nextBtn = this.element.querySelector('[data-tiptap-search-next]');
+        const replaceOneBtn = this.element.querySelector('[data-tiptap-search-replace-one]');
+        const replaceAllBtn = this.element.querySelector('[data-tiptap-search-replace-all]');
+
+        const total = this.searchMatches.length;
+        const hasMatches = total > 0;
+
+        if (countEl) {
+            countEl.textContent = hasMatches ? `${this.searchIndex + 1} / ${total}` : '0 / 0';
+        }
+        if (prevBtn) prevBtn.disabled = !hasMatches;
+        if (nextBtn) nextBtn.disabled = !hasMatches;
+        if (replaceOneBtn) replaceOneBtn.disabled = !hasMatches;
+        if (replaceAllBtn) replaceAllBtn.disabled = !hasMatches;
+
+        if (this.editor.storage?.lazySearchHighlight) {
+            this.editor.storage.lazySearchHighlight.matches = this.searchMatches;
+            this.editor.storage.lazySearchHighlight.activeIndex = this.searchIndex;
+            const tr = this.editor.state.tr.setMeta(searchHighlightKey, true);
+            this.editor.view.dispatch(tr);
+        }
+
+        if (scrollToActive && hasMatches && this.searchIndex >= 0) {
+            const activeMatch = this.searchMatches[this.searchIndex];
+            if (activeMatch) {
+                const domPos = this.editor.view.domAtPos(activeMatch.from);
+                const el = domPos?.node instanceof Element ? domPos.node : domPos?.node?.parentElement;
+                el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+    }
+
+    runSearch(scrollToActive = false) {
+        if (!this.editor) return;
+
+        const regex = this.buildSearchRegex();
+        const matches = [];
+
+        if (regex) {
+            this.editor.state.doc.descendants((node, pos) => {
+                if (!node.isText || !node.text) return;
+                regex.lastIndex = 0;
+                let match;
+                while ((match = regex.exec(node.text)) !== null) {
+                    if (match[0].length === 0) {
+                        regex.lastIndex++;
+                        continue;
+                    }
+                    matches.push({
+                        from: pos + match.index,
+                        to: pos + match.index + match[0].length,
+                    });
+                }
+            });
+        }
+
+        this.searchMatches = matches;
+        this.searchIndex = matches.length > 0 ? Math.min(Math.max(this.searchIndex, 0), matches.length - 1) : -1;
+        this.syncSearchDecorations(scrollToActive);
+    }
+
+    stepSearch(delta) {
+        if (!this.searchMatches.length) {
+            this.runSearch(true);
+            return;
+        }
+        const total = this.searchMatches.length;
+        this.searchIndex = (this.searchIndex + delta + total) % total;
+        this.syncSearchDecorations(true);
+    }
+
+    replaceCurrent() {
+        if (!this.editor || !this.searchMatches.length || this.searchIndex < 0) return;
+
+        const replaceInput = this.element.querySelector('[data-tiptap-replace-input]');
+        const replacement = replaceInput?.value ?? '';
+        const match = this.searchMatches[this.searchIndex];
+        if (!match) return;
+
+        const tr = this.editor.state.tr.insertText(replacement, match.from, match.to);
+        this.editor.view.dispatch(tr);
+        this.runSearch(true);
+    }
+
+    replaceAll() {
+        if (!this.editor || !this.searchMatches.length) return;
+
+        const replaceInput = this.element.querySelector('[data-tiptap-replace-input]');
+        const replacement = replaceInput?.value ?? '';
+
+        const tr = this.editor.state.tr;
+        for (let i = this.searchMatches.length - 1; i >= 0; i--) {
+            tr.insertText(replacement, this.searchMatches[i].from, this.searchMatches[i].to);
+        }
+        this.editor.view.dispatch(tr);
+        this.searchIndex = -1;
+        this.runSearch(false);
+    }
+
+    getHTML() {
+        return this.editor ? (this.editor.isEmpty ? '' : stripUploadPlaceholders(this.editor.getHTML())) : '';
+    }
+
+    getText() {
+        return this.editor?.getText() ?? '';
+    }
+
+    setContent(html) {
+        this.editor?.commands.setContent(html || '', { emitUpdate: true });
+    }
+
+    clear() {
+        this.editor?.commands.clearContent(true);
+    }
+
+    focus(position) {
+        this.editor?.commands.focus(position);
+    }
+
+    destroy() {
+        window.removeEventListener('scroll', this.repositionBound, true);
+        window.removeEventListener('resize', this.repositionBound);
+        this.overlayAnims.forEach((anim) => anim?.stop?.());
+        this.overlayAnims.clear();
+        this.openOverlay = null;
+        if (this.element.getAttribute('data-fullscreen') === 'true') {
+            this.element.setAttribute('data-fullscreen', 'false');
+            document.body.style.overflow = '';
+        }
+        activeInstances.delete(this);
+        if (this.editor) {
+            this.editor.destroy();
+            this.editor = null;
+        }
+        if (this.contentEl) {
+            this.contentEl.innerHTML = '';
+        }
+    }
+}
+
+function initAllEditors() {
+    document.querySelectorAll('[data-lazy-tiptap]').forEach((el) => {
+        TiptapComponent.getOrCreateInstance(el);
+    });
+}
+
+function destroyAllEditors() {
+    Array.from(activeInstances).forEach((instance) => {
+        instance.destroy();
+        instance.dispose();
+    });
+}
+
+const offHandlers = [];
+const bindEditor = (eventType, selector, handler) => {
+    offHandlers.push(LazyUI.on(eventType, selector, handler));
+};
+
+// Preserve ProseMirror text selection when clicking toolbar buttons
+bindEditor('mousedown', '[data-lazy-tiptap] [data-tiptap-toolbar] button', (btn, e) => {
+    e.preventDefault();
+});
+
+// Delegated toolbar, dropdown & panel interactions — note LazyUI.on signature: (matchedEl, event)
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-dropdown-trigger]', (trigger, e) => {
+    e.stopPropagation();
+    const root = trigger.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).toggleDropdown(trigger.getAttribute('data-tiptap-dropdown-trigger'));
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-highlight]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).applyHighlight(btn.getAttribute('data-tiptap-highlight'));
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-cmd]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).runCommand(btn.getAttribute('data-tiptap-cmd'));
+});
+
+bindEditor('mouseover', '[data-lazy-tiptap] [data-tiptap-table-cell]', (cell) => {
+    const root = cell.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const rows = Number(cell.getAttribute('data-row')) || 1;
+    const cols = Number(cell.getAttribute('data-col')) || 1;
+    TiptapComponent.getOrCreateInstance(root).previewTableGrid(rows, cols);
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-table-cell]', (cell) => {
+    const root = cell.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const rows = Number(cell.getAttribute('data-row')) || 3;
+    const cols = Number(cell.getAttribute('data-col')) || 3;
+    TiptapComponent.getOrCreateInstance(root).insertTableSize(rows, cols);
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-table-cmd]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).runTableCommand(btn.getAttribute('data-tiptap-table-cmd'));
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-link-apply]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).applyLink();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-link-unset]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).unsetLink();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-prev]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).stepSearch(-1);
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-next]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).stepSearch(1);
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-close]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).closeDropdowns();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-replace-one]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).replaceCurrent();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-replace-all]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).replaceAll();
+});
+
+bindEditor('input', '[data-lazy-tiptap] [data-tiptap-search-input]', (input) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+    inst.searchIndex = 0;
+    inst.runSearch(true);
+});
+
+bindEditor('change', '[data-lazy-tiptap] [data-tiptap-search-case], [data-lazy-tiptap] [data-tiptap-search-whole], [data-lazy-tiptap] [data-tiptap-search-regex]', (input) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+    inst.searchIndex = 0;
+    inst.runSearch(true);
+});
+
+bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-link-input]', (input, e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).applyLink();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).closeDropdowns();
+    }
+});
+
+bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-search-input]', (input, e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).stepSearch(e.shiftKey ? -1 : 1);
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).closeDropdowns();
+    }
+});
+
+bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-replace-input]', (input, e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).replaceCurrent();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        const root = input.closest('[data-lazy-tiptap]');
+        if (root) TiptapComponent.getOrCreateInstance(root).closeDropdowns();
+    }
+});
+
+// Clicking the side margins around a centered container focuses the editor cleanly
+bindEditor('click', '[data-lazy-tiptap] [data-lazy-tiptap-content]', (contentEl, e) => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    if (e.target !== contentEl) return;
+    const root = contentEl.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).editor?.commands.focus('end');
+});
+
+// Close dropdowns on outside click
+bindEditor('click', null, (target) => {
+    if (target instanceof Element && target.closest('[data-tiptap-dropdown]')) return;
+    activeInstances.forEach((inst) => inst.closeDropdowns());
+});
+
+// Exit fullscreen or close dropdowns on Escape
+bindEditor('keydown', null, (target, e) => {
+    if (e.key !== 'Escape') return;
+    activeInstances.forEach((inst) => {
+        inst.closeDropdowns();
+        if (inst.element.getAttribute('data-fullscreen') === 'true') {
+            inst.setFullscreen(false);
+        }
+    });
+});
+
+const offNavigate = LazyUI.onNavigate(destroyAllEditors);
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAllEditors);
+} else {
+    initAllEditors();
+}
+document.addEventListener('livewire:navigated', initAllEditors);
+
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        destroyAllEditors();
+        offHandlers.forEach((off) => off?.());
+        offHandlers.length = 0;
+        offNavigate?.();
+        document.removeEventListener('DOMContentLoaded', initAllEditors);
+        document.removeEventListener('livewire:navigated', initAllEditors);
+    });
+}
+
+function resolveEditor(target) {
+    if (!target) return null;
+    const el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!el) return null;
+    const root = el.closest?.('[data-lazy-tiptap]') ?? (el.hasAttribute?.('data-lazy-tiptap') ? el : null);
+    return root ? TiptapComponent.getOrCreateInstance(root) : null;
+}
+
+export const LazyTiptap = {
+    get: resolveEditor,
+};
+
+window.LazyTiptap = LazyTiptap;
