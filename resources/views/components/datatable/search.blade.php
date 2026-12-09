@@ -14,6 +14,19 @@
         @if ($for) data-dt-for="{{ $for }}" @endif
         placeholder="{{ $placeholder }}"
         aria-label="{{ $placeholder }}"
-        class="lazy-control lazy-input-surface h-8 w-full min-w-48 rounded-lg pr-2.5 pl-8 text-xs text-primary placeholder:text-muted focus:outline-none"
+        class="lazy-control lazy-input-surface h-8 w-full min-w-48 rounded-lg pr-7 pl-8 text-xs text-primary placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
     />
+    <button
+        type="button"
+        data-dt-search-clear
+        hidden
+        aria-label="Clear search"
+        title="Clear search"
+        class="absolute right-1.5 inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted transition-colors hover:bg-elevated hover:text-primary"
+    >
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+        </svg>
+    </button>
 </div>

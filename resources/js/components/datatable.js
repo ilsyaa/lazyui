@@ -708,11 +708,21 @@ const syncLengthUI = (tableEl, instance) => {
     });
 };
 
+const toggleSearchClear = (input) => {
+    const clearBtn = input.closest('.lazy-dt-search')?.querySelector('[data-dt-search-clear]');
+    if (clearBtn instanceof HTMLElement) {
+        clearBtn.hidden = input.value === '';
+    }
+};
+
 const syncSearchUI = (tableEl, instance) => {
     const currentSearch = instance.search() || '';
     findControls(tableEl, '[data-dt-search]').forEach((input) => {
-        if (input instanceof HTMLInputElement && document.activeElement !== input && input.value !== currentSearch) {
-            input.value = currentSearch;
+        if (input instanceof HTMLInputElement) {
+            if (document.activeElement !== input && input.value !== currentSearch) {
+                input.value = currentSearch;
+            }
+            toggleSearchClear(input);
         }
     });
 };
@@ -1187,6 +1197,7 @@ const destroyAllDataTables = () => {
 
 // Declarative Search
 LazyUI.on('input', '[data-dt-search]', (input) => {
+    toggleSearchClear(input);
     const { tableEl } = resolveControlTarget(input);
     const instance = tableEl ? instances.get(tableEl) : null;
     if (!instance) return;
@@ -1198,6 +1209,20 @@ LazyUI.on('input', '[data-dt-search]', (input) => {
     );
 });
 
+LazyUI.on('click', '[data-dt-search-clear]', (btn) => {
+    const input = btn.closest('.lazy-dt-search')?.querySelector('[data-dt-search]');
+    if (!(input instanceof HTMLInputElement)) return;
+
+    clearTimeout(searchTimers.get(input));
+    input.value = '';
+    toggleSearchClear(input);
+    input.focus();
+
+    const { tableEl } = resolveControlTarget(input);
+    const instance = tableEl ? instances.get(tableEl) : null;
+    instance?.search('').draw();
+});
+
 LazyUI.on('keydown', '[data-dt-search]', (input, event) => {
     if (event.key !== 'Escape' || input.value === '') return;
     const { tableEl } = resolveControlTarget(input);
@@ -1206,6 +1231,7 @@ LazyUI.on('keydown', '[data-dt-search]', (input, event) => {
 
     clearTimeout(searchTimers.get(input));
     input.value = '';
+    toggleSearchClear(input);
     instance.search('').draw();
 });
 
