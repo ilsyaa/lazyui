@@ -53,7 +53,7 @@
         {{ $classes }}
     >
 @endif
-    <span class="flex min-w-0 items-center gap-2.5 [[data-orientation=horizontal]_&]:gap-1.5">
+    <span class="flex min-w-0 items-center gap-2.5 in-data-[orientation=horizontal]:gap-1.5">
         @isset($icon)
             <span data-lazy-nav-icon @class(['inline-flex size-4 shrink-0 items-center justify-center [&>svg]:size-full', 'text-primary' => $active, 'text-secondary' => ! $active])>
                 {{ $icon }}
