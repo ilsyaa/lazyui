@@ -1,4 +1,5 @@
 import { Editor, Extension, Node } from '@tiptap/core';
+import { DOMSerializer } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
@@ -17,6 +18,7 @@ import { animate, LazyBaseComponent, LazyUI, prefersReducedMotion } from '../cor
 
 const activeInstances = new Set();
 const searchHighlightKey = new PluginKey('lazyTiptapSearchHighlight');
+const aiDiffKey = new PluginKey('lazyTiptapAiDiff');
 
 function escapeRegExp(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -91,6 +93,349 @@ function formatFileSize(bytes) {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+function escapeHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function plainTextToHtml(text) {
+    const normalized = String(text ?? '').replace(/\r\n?/g, '\n').trim();
+    if (!normalized) return '';
+    return normalized
+        .split(/\n{2,}/)
+        .map((block) => `<p>${escapeHtml(block).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+}
+
+function stripMarkdownFences(raw) {
+    const trimmed = String(raw ?? '').trim();
+    const match = trimmed.match(/^```(?:html)?\s*\n?([\s\S]*?)\n?```$/i);
+    return match ? match[1].trim() : trimmed;
+}
+
+function sanitizePreviewHtml(html) {
+    if (!html) return '';
+    const template = document.createElement('template');
+    template.innerHTML = html;
+
+    const blockedTags = new Set([
+        'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'APPLET',
+        'FORM', 'TEXTAREA', 'SELECT', 'TEMPLATE', 'NOSCRIPT', 'META', 'LINK', 'BASE',
+    ]);
+
+    const walk = (parent) => {
+        Array.from(parent.childNodes).forEach((node) => {
+            if (node.nodeType !== 1) return;
+            const el = /** @type {Element} */ (node);
+            if (blockedTags.has(el.tagName)) {
+                el.remove();
+                return;
+            }
+            Array.from(el.attributes).forEach((attr) => {
+                const name = attr.name.toLowerCase();
+                if (name.startsWith('on')) {
+                    el.removeAttribute(attr.name);
+                    return;
+                }
+                if ((name === 'href' || name === 'src') && !isSafeUrl(attr.value, name === 'href')) {
+                    el.removeAttribute(attr.name);
+                }
+            });
+            walk(el);
+        });
+    };
+
+    walk(template.content);
+    return template.innerHTML.trim();
+}
+
+function serializeSelectionHtml(editor, from, to) {
+    if (!editor || from >= to) return null;
+    try {
+        const slice = editor.state.doc.slice(from, to);
+        const serializer = DOMSerializer.fromSchema(editor.schema);
+        const fragment = serializer.serializeFragment(slice.content);
+        const div = document.createElement('div');
+        div.appendChild(fragment);
+        const html = div.innerHTML.trim();
+        return html || editor.state.doc.textBetween(from, to, '\n').trim() || null;
+    } catch {
+        return editor.state.doc.textBetween(from, to, '\n').trim() || null;
+    }
+}
+
+function diffWordTokens(oldStr, newStr) {
+    if (oldStr === newStr) {
+        return oldStr ? [{ type: 'eq', text: oldStr }] : [];
+    }
+
+    const oldTokens = oldStr.match(/\S+|\s+/g) || [];
+    const newTokens = newStr.match(/\S+|\s+/g) || [];
+    const m = oldTokens.length;
+    const n = newTokens.length;
+
+    if (m === 0) return newStr ? [{ type: 'add', text: newStr }] : [];
+    if (n === 0) return oldStr ? [{ type: 'del', text: oldStr }] : [];
+
+    // Guard against huge quadratic DP on very long single paragraphs
+    if (m * n > 90000) {
+        return [
+            { type: 'del', text: oldStr },
+            { type: 'add', text: newStr },
+        ];
+    }
+
+    const cols = n + 1;
+    const dp = new Uint16Array((m + 1) * cols);
+
+    for (let i = m - 1; i >= 0; i--) {
+        const row = i * cols;
+        const nextRow = (i + 1) * cols;
+        for (let j = n - 1; j >= 0; j--) {
+            if (oldTokens[i] === newTokens[j]) {
+                dp[row + j] = dp[nextRow + j + 1] + 1;
+            } else {
+                const a = dp[nextRow + j];
+                const b = dp[row + j + 1];
+                dp[row + j] = a >= b ? a : b;
+            }
+        }
+    }
+
+    const rawOps = [];
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+        if (oldTokens[i] === newTokens[j]) {
+            rawOps.push({ type: 'eq', text: oldTokens[i] });
+            i++;
+            j++;
+        } else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
+            rawOps.push({ type: 'del', text: oldTokens[i] });
+            i++;
+        } else {
+            rawOps.push({ type: 'add', text: newTokens[j] });
+            j++;
+        }
+    }
+    while (i < m) rawOps.push({ type: 'del', text: oldTokens[i++] });
+    while (j < n) rawOps.push({ type: 'add', text: newTokens[j++] });
+
+    const merged = [];
+    for (const op of rawOps) {
+        const last = merged[merged.length - 1];
+        if (last && last.type === op.type) {
+            last.text += op.text;
+        } else {
+            merged.push({ ...op });
+        }
+    }
+    return merged;
+}
+
+function createInlineAddSpan(text) {
+    const span = document.createElement('span');
+    span.className = 'lazy-tiptap-diff-add';
+    span.textContent = text;
+    return span;
+}
+
+function createDiffBlockWidget(html) {
+    const div = document.createElement('div');
+    div.className = 'lazy-tiptap-diff-block-add';
+    div.contentEditable = 'false';
+    div.innerHTML = html;
+    return div;
+}
+
+function pushWordDiffDecorations(doc, from, to, newText, decos) {
+    const chars = [];
+    doc.nodesBetween(from, to, (node, pos) => {
+        if (!node.isText || !node.text) return;
+        const start = Math.max(pos, from);
+        const end = Math.min(pos + node.text.length, to);
+        for (let p = start; p < end; p++) {
+            chars.push({ pos: p, ch: node.text[p - pos] });
+        }
+    });
+
+    const oldText = chars.map((c) => c.ch).join('');
+    if (oldText === newText) return;
+
+    const ops = diffWordTokens(oldText, newText);
+    let idx = 0;
+
+    for (const op of ops) {
+        if (op.type === 'eq') {
+            idx += op.text.length;
+        } else if (op.type === 'del') {
+            const len = op.text.length;
+            if (len > 0 && idx < chars.length) {
+                let segStart = chars[idx].pos;
+                let prevPos = segStart;
+                const limit = Math.min(idx + len, chars.length);
+                for (let k = idx + 1; k < limit; k++) {
+                    if (chars[k].pos !== prevPos + 1) {
+                        decos.push(Decoration.inline(segStart, prevPos + 1, { class: 'lazy-tiptap-diff-del' }));
+                        segStart = chars[k].pos;
+                    }
+                    prevPos = chars[k].pos;
+                }
+                decos.push(Decoration.inline(segStart, prevPos + 1, { class: 'lazy-tiptap-diff-del' }));
+            }
+            idx += len;
+        } else if (op.type === 'add') {
+            let insertPos = to;
+            if (idx < chars.length) {
+                insertPos = chars[idx].pos;
+            } else if (chars.length > 0) {
+                insertPos = chars[chars.length - 1].pos + 1;
+            }
+            const addedText = op.text;
+            decos.push(
+                Decoration.widget(insertPos, () => createInlineAddSpan(addedText), {
+                    side: 1,
+                })
+            );
+        }
+    }
+}
+
+const SIMPLE_BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4']);
+const COMPLEX_CHILD_SELECTOR = 'ul, ol, table, pre, blockquote, h1, h2, h3, h4, img, hr';
+
+function nodeToExpectedTag(node) {
+    if (node.type.name === 'paragraph') return 'P';
+    if (node.type.name === 'heading') return `H${node.attrs?.level || 1}`;
+    return null;
+}
+
+function buildAiDiffDecorations(state, pending) {
+    if (!pending || !pending.newHtml) return DecorationSet.empty;
+
+    const { doc } = state;
+    const decos = [];
+    const template = document.createElement('template');
+    template.innerHTML = pending.newHtml;
+    const newElements = Array.from(template.content.children);
+
+    if (pending.scope === 'insert') {
+        const pos = Math.min(1, doc.content.size);
+        decos.push(Decoration.widget(pos, () => createDiffBlockWidget(pending.newHtml), { side: 1 }));
+        return DecorationSet.create(doc, decos);
+    }
+
+    if (pending.scope === 'selection') {
+        const from = Math.max(0, Math.min(pending.from, doc.content.size));
+        const to = Math.max(from, Math.min(pending.to, doc.content.size));
+        const isSingleBlock =
+            newElements.length <= 1 &&
+            !template.content.querySelector(COMPLEX_CHILD_SELECTOR) &&
+            doc.resolve(from).sameParent(doc.resolve(to));
+
+        if (isSingleBlock && from < to) {
+            pushWordDiffDecorations(doc, from, to, template.content.textContent || '', decos);
+        } else {
+            if (from < to) {
+                decos.push(Decoration.inline(from, to, { class: 'lazy-tiptap-diff-del' }));
+            }
+            decos.push(Decoration.widget(to, () => createDiffBlockWidget(pending.newHtml), { side: 1 }));
+        }
+        return DecorationSet.create(doc, decos);
+    }
+
+    // scope === 'document'
+    const existingBlocks = [];
+    doc.forEach((node, offset) => {
+        existingBlocks.push({
+            node,
+            pos: offset,
+            end: offset + node.nodeSize,
+            tag: nodeToExpectedTag(node),
+        });
+    });
+
+    const canInlineBlockMatch =
+        existingBlocks.length > 0 &&
+        newElements.length === existingBlocks.length &&
+        existingBlocks.every((blk, i) => {
+            const el = newElements[i];
+            return (
+                blk.tag !== null &&
+                SIMPLE_BLOCK_TAGS.has(el.tagName) &&
+                el.tagName === blk.tag &&
+                !el.querySelector(COMPLEX_CHILD_SELECTOR)
+            );
+        });
+
+    if (canInlineBlockMatch) {
+        existingBlocks.forEach((blk, i) => {
+            const innerFrom = blk.pos + 1;
+            const innerTo = blk.end - 1;
+            const nextText = newElements[i].textContent || '';
+            if (innerFrom <= innerTo) {
+                pushWordDiffDecorations(doc, innerFrom, innerTo, nextText, decos);
+            }
+        });
+        return DecorationSet.create(doc, decos);
+    }
+
+    // If existing leading blocks are untouched and AI only appended new blocks below
+    const leadingMatch =
+        existingBlocks.length > 0 &&
+        newElements.length > existingBlocks.length &&
+        existingBlocks.every((blk, i) => blk.node.textContent.trim() === (newElements[i].textContent || '').trim());
+
+    if (leadingMatch) {
+        const appendedHtml = newElements
+            .slice(existingBlocks.length)
+            .map((el) => el.outerHTML)
+            .join('');
+        decos.push(Decoration.widget(doc.content.size, () => createDiffBlockWidget(appendedHtml), { side: 1 }));
+        return DecorationSet.create(doc, decos);
+    }
+
+    // Full structural rewrite: mark old blocks dimmed/strikethrough & render new HTML block below
+    existingBlocks.forEach((blk) => {
+        decos.push(Decoration.node(blk.pos, blk.end, { class: 'lazy-tiptap-diff-node-del' }));
+    });
+    decos.push(Decoration.widget(doc.content.size, () => createDiffBlockWidget(pending.newHtml), { side: 1 }));
+
+    return DecorationSet.create(doc, decos);
+}
+
+const AiDiffExtension = Extension.create({
+    name: 'lazyAiDiff',
+
+    addStorage() {
+        return {
+            pending: null,
+        };
+    },
+
+    addProseMirrorPlugins() {
+        const storage = this.storage;
+
+        return [
+            new Plugin({
+                key: aiDiffKey,
+                props: {
+                    decorations(state) {
+                        if (!storage.pending) {
+                            return DecorationSet.empty;
+                        }
+                        return buildAiDiffDecorations(state, storage.pending);
+                    },
+                },
+            }),
+        ];
+    },
+});
 
 function createImageUploadNode(cfg) {
     const mode = cfg.imageMode || (cfg.uploadUrl ? 'both' : 'url');
@@ -542,6 +887,10 @@ function buildExtensions(cfg) {
         extensions.push(SearchHighlight);
     }
 
+    if (has('ai') || cfg.aiUrl) {
+        extensions.push(AiDiffExtension);
+    }
+
     return extensions;
 }
 
@@ -560,6 +909,14 @@ class TiptapComponent extends LazyBaseComponent {
         this.editor = null;
         this.searchMatches = [];
         this.searchIndex = -1;
+        this.aiAbort = null;
+        this.aiPending = null;
+        this.aiState = 'idle';
+        this.aiSelectionRange = null;
+        this.aiSurfaceAnim = null;
+        this.aiMenuAnim = null;
+        this.aiMenuOpen = false;
+        this.aiErrorAnim = null;
         this.openOverlay = null;
         this.overlayAnims = new Map();
         this.repositionBound = () => this.repositionOpenOverlay();
@@ -590,6 +947,9 @@ class TiptapComponent extends LazyBaseComponent {
             editable: this.config.editable !== false,
             onUpdate: ({ editor }) => {
                 if (editor.isDestroyed) return;
+                if (this.aiPending) {
+                    this.clearAiDiff(false);
+                }
                 const html = editor.isEmpty ? '' : stripUploadPlaceholders(editor.getHTML());
                 if (this.inputEl.value !== html) {
                     this.inputEl.value = html;
@@ -1158,6 +1518,461 @@ class TiptapComponent extends LazyBaseComponent {
         this.closeDropdowns();
     }
 
+    getVisibleAiSurface(dock) {
+        return (
+            [
+                dock.querySelector('[data-tiptap-ai-composer]'),
+                dock.querySelector('[data-tiptap-ai-loading]'),
+                dock.querySelector('[data-tiptap-ai-review]'),
+                dock.querySelector('[data-tiptap-ai-restore]'),
+            ].find((el) => el && !el.hidden) || null
+        );
+    }
+
+    resetAiSurfaceStyles(dock) {
+        this.aiSurfaceAnim?.stop?.();
+        this.aiSurfaceAnim = null;
+        dock.querySelectorAll('[data-tiptap-ai-composer], [data-tiptap-ai-loading], [data-tiptap-ai-review], [data-tiptap-ai-restore]').forEach((el) => {
+            el.style.width = '';
+            el.style.height = '';
+            el.style.overflow = '';
+            el.style.opacity = '';
+            el.style.transform = '';
+        });
+    }
+
+    setAiMenuOpen(open) {
+        const menu = this.element.querySelector('[data-tiptap-ai-menu]');
+        if (!menu) return;
+
+        const shouldOpen = Boolean(open);
+        if (shouldOpen === this.aiMenuOpen && menu.hidden === !shouldOpen) return;
+        this.aiMenuOpen = shouldOpen;
+        this.aiMenuAnim?.stop?.();
+
+        if (shouldOpen) {
+            menu.hidden = false;
+            if (prefersReducedMotion()) {
+                menu.style.opacity = '';
+                menu.style.transform = '';
+                return;
+            }
+            menu.style.transformOrigin = 'bottom left';
+            const anim = animate(
+                menu,
+                { opacity: [0, 1], y: [8, 0], scale: [0.96, 1] },
+                { type: 'spring', stiffness: 460, damping: 28, mass: 0.58 },
+            );
+            this.aiMenuAnim = anim;
+            anim.then(() => {
+                if (this.aiMenuAnim !== anim) return;
+                menu.style.opacity = '';
+                menu.style.transform = '';
+            });
+        } else {
+            if (menu.hidden) return;
+            if (prefersReducedMotion()) {
+                menu.hidden = true;
+                return;
+            }
+            menu.style.transformOrigin = 'bottom left';
+            const anim = animate(
+                menu,
+                { opacity: [1, 0], y: [0, 6], scale: [1, 0.97] },
+                { duration: 0.13, ease: [0.32, 0.72, 0, 1] },
+            );
+            this.aiMenuAnim = anim;
+            anim.then(() => {
+                if (this.aiMenuAnim !== anim || this.aiMenuOpen) return;
+                menu.hidden = true;
+                menu.style.opacity = '';
+                menu.style.transform = '';
+            });
+        }
+    }
+
+    setAiState(nextState) {
+        const dock = this.element.querySelector('[data-tiptap-ai-dock]');
+        if (!dock) return;
+
+        const prevState = this.aiState;
+        const shouldAnimate = !prefersReducedMotion() && prevState !== nextState;
+
+        this.resetAiSurfaceStyles(dock);
+        const prevEl = shouldAnimate ? this.getVisibleAiSurface(dock) : null;
+        const prevRect = prevEl ? prevEl.getBoundingClientRect() : null;
+
+        this.aiState = nextState;
+        dock.dataset.state = nextState;
+        this.element.setAttribute('data-ai-review', nextState === 'review' ? 'true' : 'false');
+
+        const composer = dock.querySelector('[data-tiptap-ai-composer]');
+        const loading = dock.querySelector('[data-tiptap-ai-loading]');
+        const review = dock.querySelector('[data-tiptap-ai-review]');
+        const restore = dock.querySelector('[data-tiptap-ai-restore]');
+        const handle = dock.querySelector('[data-tiptap-ai-handle]');
+        const input = dock.querySelector('[data-tiptap-ai-input]');
+
+        const showComposer = nextState === 'idle' || nextState === 'focused';
+        if (composer) composer.hidden = !showComposer;
+        if (loading) loading.hidden = nextState !== 'loading';
+        if (review) review.hidden = nextState !== 'review';
+        if (restore) restore.hidden = nextState !== 'minimized';
+        if (handle) handle.hidden = nextState === 'minimized';
+
+        if (input) {
+            if (nextState === 'idle') {
+                input.placeholder = 'Ask about this document or request a change...';
+                input.style.height = '';
+            } else if (nextState === 'focused') {
+                const hasSelection = Boolean(this.aiSelectionRange && !this.aiSelectionRange.empty);
+                input.placeholder = hasSelection
+                    ? 'Edit selected text with AI...'
+                    : (this.editor?.isEmpty ? 'Ask AI to write something...' : 'Edit this document with AI...');
+                this.syncAiTextarea();
+            }
+        }
+
+        const badge = dock.querySelector('[data-tiptap-ai-scope-badge]');
+        if (badge) {
+            const hasSelection = Boolean(this.aiSelectionRange && !this.aiSelectionRange.empty);
+            badge.hidden = !(nextState === 'focused' && hasSelection);
+        }
+
+        this.setAiMenuOpen(nextState === 'focused' && !(input?.value?.trim()));
+
+        if (shouldAnimate && prevRect) {
+            const nextEl = this.getVisibleAiSurface(dock);
+            if (nextEl) {
+                const nextRect = nextEl.getBoundingClientRect();
+                const isSameSurface = prevEl === nextEl;
+                const widthChanged = Math.abs(prevRect.width - nextRect.width) > 1;
+                const heightChanged = Math.abs(prevRect.height - nextRect.height) > 1;
+
+                if (isSameSurface && heightChanged) {
+                    nextEl.style.overflow = 'hidden';
+                    const anim = animate(
+                        nextEl,
+                        { height: [`${prevRect.height}px`, `${nextRect.height}px`] },
+                        { type: 'spring', stiffness: 440, damping: 32, mass: 0.7 },
+                    );
+                    this.aiSurfaceAnim = anim;
+                    anim.then(() => {
+                        if (this.aiSurfaceAnim !== anim) return;
+                        nextEl.style.height = '';
+                        nextEl.style.overflow = '';
+                        this.aiSurfaceAnim = null;
+                    });
+                } else if (!isSameSurface) {
+                    const keyframes = {
+                        opacity: [0.45, 1],
+                        scale: [0.97, 1],
+                    };
+                    if (widthChanged) keyframes.width = [`${prevRect.width}px`, `${nextRect.width}px`];
+                    if (heightChanged) keyframes.height = [`${prevRect.height}px`, `${nextRect.height}px`];
+
+                    nextEl.style.overflow = 'hidden';
+                    const anim = animate(
+                        nextEl,
+                        keyframes,
+                        { type: 'spring', stiffness: 420, damping: 30, mass: 0.65 },
+                    );
+                    this.aiSurfaceAnim = anim;
+                    anim.then(() => {
+                        if (this.aiSurfaceAnim !== anim) return;
+                        nextEl.style.width = '';
+                        nextEl.style.height = '';
+                        nextEl.style.overflow = '';
+                        nextEl.style.opacity = '';
+                        nextEl.style.transform = '';
+                        this.aiSurfaceAnim = null;
+                    });
+                }
+            }
+        }
+    }
+
+    syncAiTextarea() {
+        const input = this.element.querySelector('[data-tiptap-ai-input]');
+        const sendBtn = this.element.querySelector('[data-tiptap-ai-send]');
+        if (!input) return;
+
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 96)}px`;
+
+        const hasText = input.value.trim().length > 0;
+        if (sendBtn) {
+            sendBtn.dataset.ready = hasText ? 'true' : 'false';
+        }
+        if (this.aiState === 'focused') {
+            this.setAiMenuOpen(!hasText);
+        }
+    }
+
+    focusAiDock() {
+        if (!this.editor || this.aiState === 'loading' || this.aiState === 'review') return;
+
+        if (this.aiState !== 'focused') {
+            const sel = this.editor.state.selection;
+            this.aiSelectionRange = sel ? { from: sel.from, to: sel.to, empty: sel.empty } : null;
+            this.setAiError('');
+            this.setAiState('focused');
+        }
+    }
+
+    collapseAiDock() {
+        if (this.aiState !== 'focused') return;
+        const input = this.element.querySelector('[data-tiptap-ai-input]');
+        if (input) input.blur();
+        this.setAiState('idle');
+    }
+
+    toggleAiMinimize() {
+        if (this.aiState === 'minimized') {
+            this.setAiState('idle');
+            return;
+        }
+        if (this.aiState === 'loading') {
+            this.cancelAiRequest();
+        } else if (this.aiState === 'review') {
+            this.rejectAiDiff();
+        }
+        this.setAiState('minimized');
+    }
+
+    setAiError(message) {
+        const errorWrap = this.element.querySelector('[data-tiptap-ai-error]');
+        const errorText = this.element.querySelector('[data-tiptap-ai-error-text]');
+        if (!errorWrap) return;
+
+        this.aiErrorAnim?.stop?.();
+        this.aiErrorAnim = null;
+
+        if (message) {
+            if (errorText) errorText.textContent = message;
+            const wasHidden = errorWrap.hidden;
+            errorWrap.hidden = false;
+            if (wasHidden && !prefersReducedMotion()) {
+                const anim = animate(
+                    errorWrap,
+                    { opacity: [0, 1], y: [6, 0], scale: [0.96, 1] },
+                    { type: 'spring', stiffness: 460, damping: 28, mass: 0.58 },
+                );
+                this.aiErrorAnim = anim;
+            }
+        } else if (!errorWrap.hidden) {
+            if (prefersReducedMotion()) {
+                errorWrap.hidden = true;
+                if (errorText) errorText.textContent = '';
+                return;
+            }
+            const anim = animate(
+                errorWrap,
+                { opacity: [1, 0], y: [0, 4], scale: [1, 0.97] },
+                { duration: 0.12, ease: [0.32, 0.72, 0, 1] },
+            );
+            this.aiErrorAnim = anim;
+            anim.then(() => {
+                if (this.aiErrorAnim !== anim) return;
+                errorWrap.hidden = true;
+                errorWrap.style.opacity = '';
+                errorWrap.style.transform = '';
+                if (errorText) errorText.textContent = '';
+                this.aiErrorAnim = null;
+            });
+        }
+    }
+
+    setAiDiff(pending) {
+        this.aiPending = pending;
+        if (this.editor?.storage?.lazyAiDiff) {
+            this.editor.storage.lazyAiDiff.pending = pending;
+            this.editor.view.dispatch(this.editor.state.tr.setMeta(aiDiffKey, true));
+        }
+    }
+
+    clearAiDiff(resetState = true) {
+        this.setAiDiff(null);
+        if (resetState && this.aiState === 'review') {
+            this.setAiState('idle');
+        }
+    }
+
+    cancelAiRequest(silent = false) {
+        if (this.aiAbort) {
+            this.aiAbort.abort();
+            this.aiAbort = null;
+        }
+        if (!silent && this.aiState === 'loading') {
+            this.setAiError('');
+            this.setAiState('idle');
+        }
+    }
+
+    async runAiPrompt(explicitPrompt = null) {
+        if (!this.editor) return;
+
+        const input = this.element.querySelector('[data-tiptap-ai-input]');
+        const prompt = String(explicitPrompt ?? input?.value ?? '').trim();
+        if (!prompt) {
+            this.focusAiDock();
+            input?.focus();
+            return;
+        }
+
+        if (this.aiState !== 'focused') {
+            const sel = this.editor.state.selection;
+            this.aiSelectionRange = sel ? { from: sel.from, to: sel.to, empty: sel.empty } : null;
+        }
+
+        this.cancelAiRequest(true);
+        this.clearAiDiff(false);
+        this.setAiError('');
+
+        const range = this.aiSelectionRange;
+        const hasSelection = Boolean(range && !range.empty && range.from < range.to);
+        let scope;
+        let content;
+
+        if (hasSelection) {
+            scope = 'selection';
+            content = serializeSelectionHtml(this.editor, range.from, range.to);
+        } else if (!this.editor.isEmpty) {
+            scope = 'document';
+            content = this.getHTML();
+        } else {
+            scope = 'insert';
+            content = null;
+        }
+
+        const tools = Array.isArray(this.config.tools) ? this.config.tools : [];
+        const controller = new AbortController();
+        this.aiAbort = controller;
+        this.setAiState('loading');
+
+        try {
+            let rawResult;
+
+            if (this.config.aiUrl) {
+                const headers = {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                };
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-CSRF-TOKEN'] = csrf;
+
+                const response = await fetch(this.config.aiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    signal: controller.signal,
+                    headers,
+                    body: JSON.stringify({ prompt, scope, content, tools }),
+                });
+
+                if (!response.ok) {
+                    let message = `AI request failed (${response.status})`;
+                    try {
+                        const err = await response.json();
+                        if (err?.message) message = err.message;
+                    } catch {}
+                    throw new Error(message);
+                }
+
+                rawResult = await response.json();
+            } else {
+                rawResult = await new Promise((resolve, reject) => {
+                    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+                    controller.signal.addEventListener('abort', onAbort, { once: true });
+
+                    const event = new CustomEvent('lazy-tiptap-ai', {
+                        bubbles: true,
+                        cancelable: true,
+                        detail: {
+                            id: this.element.id,
+                            prompt,
+                            scope,
+                            content,
+                            tools,
+                            signal: controller.signal,
+                            resolve: (value) => {
+                                controller.signal.removeEventListener('abort', onAbort);
+                                resolve(value);
+                            },
+                            reject: (err) => {
+                                controller.signal.removeEventListener('abort', onAbort);
+                                reject(err instanceof Error ? err : new Error(String(err || 'AI request failed.')));
+                            },
+                        },
+                    });
+
+                    this.element.dispatchEvent(event);
+                });
+            }
+
+            if (controller.signal.aborted) return;
+
+            let html = '';
+            if (typeof rawResult === 'string') {
+                html = stripMarkdownFences(rawResult);
+            } else if (typeof rawResult?.html === 'string' && rawResult.html.trim() !== '') {
+                html = stripMarkdownFences(rawResult.html);
+            } else if (typeof rawResult?.text === 'string' && rawResult.text.trim() !== '') {
+                html = plainTextToHtml(rawResult.text);
+            }
+
+            const cleanHtml = sanitizePreviewHtml(html);
+            if (!cleanHtml) {
+                throw new Error('AI returned an empty response.');
+            }
+
+            this.aiAbort = null;
+            this.setAiDiff({
+                scope,
+                from: hasSelection ? range.from : 0,
+                to: hasSelection ? range.to : this.editor.state.doc.content.size,
+                newHtml: cleanHtml,
+            });
+            this.setAiState('review');
+        } catch (err) {
+            if (err?.name === 'AbortError' || controller.signal.aborted) {
+                return;
+            }
+            this.aiAbort = null;
+            this.setAiState('idle');
+            this.setAiError(err?.message || 'Unable to generate AI response.');
+        }
+    }
+
+    acceptAiDiff() {
+        if (!this.editor || !this.aiPending) return;
+
+        const pending = this.aiPending;
+        this.setAiDiff(null);
+
+        const docSize = this.editor.state.doc.content.size;
+        if (pending.scope === 'selection') {
+            const from = Math.max(0, Math.min(pending.from, docSize));
+            const to = Math.max(from, Math.min(pending.to, docSize));
+            this.editor.chain().focus().insertContentAt({ from, to }, pending.newHtml).run();
+        } else {
+            this.editor.chain().focus().insertContentAt({ from: 0, to: docSize }, pending.newHtml).run();
+        }
+
+        const input = this.element.querySelector('[data-tiptap-ai-input]');
+        if (input) {
+            input.value = '';
+            this.syncAiTextarea();
+        }
+        this.aiSelectionRange = null;
+        this.setAiState('idle');
+    }
+
+    rejectAiDiff() {
+        this.clearAiDiff(true);
+        this.setAiState('idle');
+    }
+
     buildSearchRegex() {
         const input = this.element.querySelector('[data-tiptap-search-input]');
         const fieldWrap = this.element.querySelector('[data-tiptap-search-field]');
@@ -1318,6 +2133,12 @@ class TiptapComponent extends LazyBaseComponent {
     }
 
     destroy() {
+        this.cancelAiRequest(true);
+        this.aiSurfaceAnim?.stop?.();
+        this.aiMenuAnim?.stop?.();
+        this.aiErrorAnim?.stop?.();
+        this.aiPending = null;
+        this.element.removeAttribute('data-ai-review');
         window.removeEventListener('scroll', this.repositionBound, true);
         window.removeEventListener('resize', this.repositionBound);
         this.overlayAnims.forEach((anim) => anim?.stop?.());
@@ -1439,6 +2260,80 @@ bindEditor('input', '[data-lazy-tiptap] [data-tiptap-code-input]', (input) => {
     TiptapComponent.getOrCreateInstance(root).filterCodeSuggestions(input.value);
 });
 
+// Prevent dock action buttons from stealing focus before click handlers run
+bindEditor('mousedown', '[data-lazy-tiptap] [data-tiptap-ai-dock] button', (btn, e) => {
+    e.preventDefault();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-composer]', (composer, e) => {
+    if (e.target instanceof Element && e.target.closest('button')) return;
+    const root = composer.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+    inst.focusAiDock();
+    composer.querySelector('[data-tiptap-ai-input]')?.focus();
+});
+
+bindEditor('focusin', '[data-lazy-tiptap] [data-tiptap-ai-input]', (input) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).focusAiDock();
+});
+
+bindEditor('input', '[data-lazy-tiptap] [data-tiptap-ai-input]', (input) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).syncAiTextarea();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-send]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).runAiPrompt();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-cancel]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).cancelAiRequest();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-action]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).runAiPrompt(btn.getAttribute('data-tiptap-ai-action') || '');
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-accept]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).acceptAiDiff();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-reject], [data-lazy-tiptap] [data-tiptap-ai-dismiss]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).rejectAiDiff();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-handle], [data-lazy-tiptap] [data-tiptap-ai-restore]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+    const wasMinimized = inst.aiState === 'minimized';
+    inst.toggleAiMinimize();
+    if (wasMinimized) {
+        inst.focusAiDock();
+        root.querySelector('[data-tiptap-ai-input]')?.focus();
+    }
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-ai-error-close]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).setAiError('');
+});
+
 bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-prev]', (btn) => {
     const root = btn.closest('[data-lazy-tiptap]');
     if (!root) return;
@@ -1517,6 +2412,20 @@ bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-code-input]', (input, e) 
     }
 });
 
+bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-ai-input]', (input, e) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        inst.runAiPrompt();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        inst.collapseAiDock();
+    }
+});
+
 bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-search-input]', (input, e) => {
     if (e.key === 'Enter') {
         e.preventDefault();
@@ -1551,16 +2460,40 @@ bindEditor('click', '[data-lazy-tiptap] [data-lazy-tiptap-content]', (contentEl,
     TiptapComponent.getOrCreateInstance(root).editor?.commands.focus('end');
 });
 
-// Close dropdowns on outside click
+// Close dropdowns & collapse idle AI dock on outside click
 bindEditor('click', null, (target) => {
-    if (target instanceof Element && target.closest('[data-tiptap-dropdown]')) return;
-    activeInstances.forEach((inst) => inst.closeDropdowns());
+    const el = target instanceof Element ? target : null;
+    if (!el || !el.closest('[data-tiptap-dropdown]')) {
+        activeInstances.forEach((inst) => inst.closeDropdowns());
+    }
+    if (!el || !el.closest('[data-tiptap-ai-dock]')) {
+        activeInstances.forEach((inst) => {
+            if (inst.aiState === 'focused') {
+                const input = inst.element.querySelector('[data-tiptap-ai-input]');
+                if (!input?.value?.trim()) {
+                    inst.collapseAiDock();
+                }
+            }
+        });
+    }
 });
 
-// Exit fullscreen or close dropdowns on Escape
+// Exit fullscreen, cancel/reject AI, or close dropdowns on Escape
 bindEditor('keydown', null, (target, e) => {
     if (e.key !== 'Escape') return;
     activeInstances.forEach((inst) => {
+        if (inst.aiState === 'review') {
+            inst.rejectAiDiff();
+            return;
+        }
+        if (inst.aiState === 'loading') {
+            inst.cancelAiRequest();
+            return;
+        }
+        if (inst.aiState === 'focused') {
+            inst.collapseAiDock();
+            return;
+        }
         inst.closeDropdowns();
         if (inst.element.getAttribute('data-fullscreen') === 'true') {
             inst.setFullscreen(false);

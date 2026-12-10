@@ -16,6 +16,8 @@
     'imageMode' => null,
     'maxImageSize' => 5,
     'uploadField' => 'image',
+    'aiUrl' => null,
+    'aiActions' => null,
     'container' => null,
     'minHeight' => '220px',
     'maxHeight' => null,
@@ -62,8 +64,21 @@
         array_values(array_filter(['image', 'table', 'horizontalRule', 'clearFormat'], $has)),
     ], static fn (array $g): bool => $g !== []));
 
+    $hasAi = $has('ai') && (filled($aiUrl) || (is_array($tools) && in_array('ai', $tools, true)));
     $hasSearch = $has('search');
     $hasFullscreen = $has('fullscreen');
+
+    $defaultAiActions = [
+        'Proofread',
+        'Improve writing',
+        'Make shorter',
+        'Make longer',
+        'Summarize',
+    ];
+
+    $resolvedAiActions = is_array($aiActions) && $aiActions !== []
+        ? array_values(array_filter(array_map(static fn (mixed $v): string => trim((string) $v), $aiActions), static fn (string $v): bool => $v !== ''))
+        : $defaultAiActions;
 
     $defaultCodeLanguages = [
         'php',
@@ -122,6 +137,7 @@
         'imageMode' => $resolvedImageMode,
         'maxImageSize' => max(1, (int) $maxImageSize),
         'uploadField' => (string) $uploadField,
+        'aiUrl' => filled($aiUrl) ? (string) $aiUrl : null,
     ];
 
     $boxBorderClass = $isInvalid
@@ -553,9 +569,116 @@
             wire:ignore
             data-lazy-tiptap-content
             @if ($containerMaxWidth !== null) data-has-container="true" @endif
-            class="lazy-tiptap-content w-full flex-1 overflow-y-auto rounded-b-xl px-5 py-4 text-sm text-primary"
+            @class([
+                'lazy-tiptap-content w-full flex-1 overflow-y-auto rounded-b-xl px-5 py-4 text-sm text-primary',
+                'pb-20' => $hasAi && ! $readonly && ! $disabled,
+            ])
             style="min-height: {{ $minHeight }}; @if ($maxHeight) max-height: {{ $maxHeight }}; @endif @if ($containerMaxWidth !== null) --tiptap-content-max: {{ $containerMaxWidth }}; @endif"
         ></div>
+
+        @if ($hasAi && ! $readonly && ! $disabled)
+            <div
+                data-tiptap-ai-dock
+                data-state="idle"
+                class="lazy-tiptap-ai-dock"
+            >
+                {{-- Floating Error Pill --}}
+                <div data-tiptap-ai-error hidden class="lazy-tiptap-ai-error">
+                    <span data-tiptap-ai-error-text class="min-w-0 truncate"></span>
+                    <button type="button" data-tiptap-ai-error-close aria-label="Dismiss error" class="lazy-tiptap-popover-icon size-5!">
+                        <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                    </button>
+                </div>
+
+                {{-- Upward Quick-Action Menu --}}
+                @if ($resolvedAiActions !== [])
+                    <div data-tiptap-ai-menu hidden class="lazy-tiptap-ai-menu">
+                        <div class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold text-primary">AI actions</div>
+                        @foreach ($resolvedAiActions as $action)
+                            @php
+                                $actionKey = strtolower($action);
+                            @endphp
+                            <button type="button" data-tiptap-ai-action="{{ $action }}" class="lazy-tiptap-menu-item">
+                                @if (str_contains($actionKey, 'proofread') || str_contains($actionKey, 'grammar'))
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                                @elseif (str_contains($actionKey, 'improve') || str_contains($actionKey, 'rewrite'))
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg>
+                                @elseif (str_contains($actionKey, 'short'))
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>
+                                @elseif (str_contains($actionKey, 'long') || str_contains($actionKey, 'expand') || str_contains($actionKey, 'write'))
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+                                @elseif (str_contains($actionKey, 'summar'))
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="3" y1="6" y2="6" /><line x1="15" x2="3" y1="12" y2="12" /><line x1="17" x2="3" y1="18" y2="18" /></svg>
+                                @else
+                                    <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /></svg>
+                                @endif
+                                <span>{{ $action }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                {{-- State 1 & 2: Idle Pill / Focused Composer --}}
+                <div data-tiptap-ai-composer class="lazy-tiptap-ai-composer">
+                    <span data-tiptap-ai-sparkle class="lazy-tiptap-ai-sparkle" aria-hidden="true">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>
+                    </span>
+                    <textarea
+                        rows="1"
+                        data-tiptap-ai-input
+                        placeholder="Ask about this document or request a change..."
+                        autocomplete="off"
+                        class="lazy-tiptap-ai-textarea"
+                    ></textarea>
+                    <div class="lazy-tiptap-ai-composer-footer">
+                        <span data-tiptap-ai-scope-badge hidden class="lazy-tiptap-ai-scope-badge">Editing selection</span>
+                        <button type="button" data-tiptap-ai-send title="Send prompt (Enter)" aria-label="Send prompt" class="lazy-tiptap-ai-send">
+                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- State 3: Loading Pill --}}
+                <div data-tiptap-ai-loading hidden class="lazy-tiptap-ai-loading">
+                    <span class="inline-flex items-center gap-2.5">
+                        <span class="lazy-tiptap-ai-dots" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                        </span>
+                        <span class="text-xs font-medium text-accent">Generating...</span>
+                    </span>
+                    <button type="button" data-tiptap-ai-cancel title="Stop generating" aria-label="Stop generating" class="lazy-tiptap-ai-stop">
+                        <svg class="size-2.5" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2" /></svg>
+                    </button>
+                </div>
+
+                {{-- State 4: Inline Diff Review Pill --}}
+                <div data-tiptap-ai-review hidden class="lazy-tiptap-ai-review">
+                    <button type="button" data-tiptap-ai-reject class="lazy-tiptap-ai-reject">
+                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                        <span>Reject</span>
+                    </button>
+                    <button type="button" data-tiptap-ai-accept class="lazy-tiptap-ai-accept">
+                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                        <span>Accept</span>
+                    </button>
+                    <span class="mx-0.5 h-4 w-px bg-subtle" aria-hidden="true"></span>
+                    <button type="button" data-tiptap-ai-dismiss title="Close (Esc)" aria-label="Dismiss review" class="lazy-tiptap-popover-icon">
+                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                    </button>
+                </div>
+
+                {{-- Minimized Restore Trigger --}}
+                <button type="button" data-tiptap-ai-restore hidden title="Open AI Assistant" aria-label="Open AI Assistant" class="lazy-tiptap-ai-restore">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /></svg>
+                    <span>AI</span>
+                </button>
+
+                {{-- Subtle Bottom Minimize Handle --}}
+                <button type="button" data-tiptap-ai-handle title="Minimize AI bar" aria-label="Minimize AI bar" class="lazy-tiptap-ai-handle">
+                    <span></span>
+                </button>
+            </div>
+        @endif
 
         <textarea
             id="{{ $editorId }}-input"

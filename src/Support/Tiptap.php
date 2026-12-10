@@ -36,6 +36,7 @@ class Tiptap
         'table',
         'horizontalRule',
         'clearFormat',
+        'ai',
         'search',
         'fullscreen',
     ];
@@ -77,6 +78,7 @@ class Tiptap
             'subscript',
             'align',
             'image',
+            'ai',
             'search',
             'fullscreen',
         ],
@@ -126,6 +128,114 @@ class Tiptap
         }
 
         return array_values(array_unique($base));
+    }
+
+    /**
+     * Build a context-aware system prompt for AI writing assistants based on the editor's enabled tools.
+     *
+     * @param  list<string>|null  $tools
+     * @param  list<string>  $exclude
+     */
+    public static function aiSystemPrompt(?array $tools = null, string $preset = 'standard', array $exclude = []): string
+    {
+        $enabled = self::resolveTools($preset, $tools, $exclude);
+        $has = static fn (string $tool): bool => in_array($tool, $enabled, true);
+
+        $rules = [
+            '- Paragraphs and line breaks: <p>, <br>',
+        ];
+
+        if ($has('heading')) {
+            $rules[] = '- Headings: <h1>, <h2>, <h3>, <h4>';
+        }
+
+        $inline = [];
+        if ($has('bold')) {
+            $inline[] = '<strong>';
+        }
+        if ($has('italic')) {
+            $inline[] = '<em>';
+        }
+        if ($has('underline')) {
+            $inline[] = '<u>';
+        }
+        if ($has('strike')) {
+            $inline[] = '<s>';
+        }
+        if ($has('code')) {
+            $inline[] = '<code> (inline)';
+        }
+        if ($has('highlight')) {
+            $inline[] = '<mark>';
+        }
+        if ($has('superscript')) {
+            $inline[] = '<sup>';
+        }
+        if ($has('subscript')) {
+            $inline[] = '<sub>';
+        }
+        if ($inline !== []) {
+            $rules[] = '- Inline formatting: '.implode(', ', $inline);
+        }
+
+        if ($has('link')) {
+            $rules[] = '- Links: <a href="https://...">text</a> (use only safe http://, https://, mailto:, or relative / URLs)';
+        }
+
+        if ($has('bulletList')) {
+            $rules[] = '- Bullet lists: <ul><li><p>...</p></li></ul>';
+        }
+
+        if ($has('orderedList')) {
+            $rules[] = '- Numbered lists: <ol><li><p>...</p></li></ol>';
+        }
+
+        if ($has('taskList')) {
+            $rules[] = '- Task lists: <ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>...</p></li></ul>';
+        }
+
+        if ($has('blockquote')) {
+            $rules[] = '- Blockquotes: <blockquote><p>...</p></blockquote>';
+        }
+
+        if ($has('codeBlock')) {
+            $rules[] = '- Code blocks: <pre><code class="language-slug">...</code></pre> (HTML-escape < and > inside code)';
+        }
+
+        if ($has('table')) {
+            $rules[] = '- Tables: <table><thead><tr><th>...</th></tr></thead><tbody><tr><td>...</td></tr></tbody></table>';
+        }
+
+        if ($has('horizontalRule')) {
+            $rules[] = '- Horizontal divider: <hr>';
+        }
+
+        if ($has('align')) {
+            $rules[] = '- Alignment: style="text-align: left|center|right|justify" on <p> and headings only';
+        }
+
+        if ($has('image')) {
+            $rules[] = '- Images: <img src="https://..." alt="..."> (only if an explicit image URL is provided; never invent fake URLs)';
+        }
+
+        return implode("\n", [
+            'You are an AI writing assistant embedded inside a Tiptap rich-text editor.',
+            'Return ONLY a clean HTML fragment ready to be inserted directly into the editor.',
+            '',
+            'Scope behavior:',
+            '- scope="selection": rewrite or edit ONLY the provided selected HTML content according to the instruction and return the updated fragment.',
+            '- scope="document": edit the provided full document HTML according to the instruction and return the complete updated document HTML, preserving unchanged sections verbatim so inline diffs stay minimal.',
+            '- scope="insert": write fresh HTML content from scratch based on the instruction.',
+            '',
+            'Strict rules:',
+            '1. Do NOT wrap the output in <html>, <head>, <body>, or markdown code fences (such as ```html).',
+            '2. Use ONLY the allowed HTML elements listed below. Do not output any unlisted tags, <script>, <style>, or inline styles.',
+            '3. Match the language and tone of the user prompt and existing document unless instructed otherwise.',
+            '4. Return the HTML directly with zero meta commentary or explanations.',
+            '',
+            'Allowed HTML elements for this editor:',
+            ...$rules,
+        ]);
     }
 
     /**
@@ -236,7 +346,7 @@ class Tiptap
 
         if ($has('codeBlock')) {
             $tags['pre'] = [];
-            $tags['code'] = [];
+            $tags['code'] = ['class'];
         }
 
         if ($has('blockquote')) {
@@ -390,6 +500,16 @@ class Tiptap
 
             if ($tag === 'img' && $name === 'src') {
                 if (! self::isSafeUrl($value, allowMailto: false, allowHash: false)) {
+                    $node->removeAttribute($attr->name);
+                }
+
+                continue;
+            }
+
+            if ($tag === 'code' && $name === 'class') {
+                if (preg_match('/^language-[a-z0-9_+-]+$/i', $value)) {
+                    $node->setAttribute('class', strtolower($value));
+                } else {
                     $node->removeAttribute($attr->name);
                 }
 

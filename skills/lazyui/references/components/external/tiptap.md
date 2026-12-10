@@ -69,9 +69,9 @@ You can pass any of these keys to `:tools` or `:exclude`:
 | **Inline Marks** | `bold`, `italic`, `strike`, `code`, `underline`, `highlight`, `link`, `superscript`, `subscript` | Text formatting, multicolor highlight swatches, and floating link pill. |
 | **Alignment** | `align` | Left, Center, Right, and Justify alignment for text and images. |
 | **Media & Structure** | `image`, `table`, `horizontalRule`, `clearFormat` | Inline image upload/URL block, 6×6 table grid picker + contextual row/col bar, `<hr>`, and clear formatting. |
-| **Utilities** | `search`, `fullscreen` | Floating Find & Replace popover (with regex/case/whole-word) and edge-to-edge fullscreen toggle. |
+| **Utilities** | `ai`, `search`, `fullscreen` | Floating bottom AI Assistant dock with inline diff review (shown when `ai-url` is set or `ai` is passed explicitly in `:tools`), Find & Replace popover (with regex/case/whole-word), and edge-to-edge fullscreen toggle. |
 
-> **Presets:** `minimal` (history, basic marks, link, lists), `standard` *(default — all tools except `table`, `horizontalRule`, `clearFormat`)*, `full` *(all 24 tools)*.
+> **Presets:** `minimal` (history, basic marks, link, lists), `standard` *(default — all tools except `table`, `horizontalRule`, `clearFormat`)*, `full` *(all 25 tools)*.
 
 ---
 
@@ -149,6 +149,66 @@ php artisan storage:link
 
 ---
 
+## AI Assistant (`ai-url` & `Tiptap::aiSystemPrompt()`)
+
+Provide `ai-url` to display the **floating bottom AI dock** with an upward quick-actions menu on focus, loading pill with **Stop** (`AbortController`), and **inline ProseMirror diff review** (**Reject** / **Accept**) directly inside the editor canvas without mutating the document until accepted:
+
+```blade
+<x-lazy::tiptap
+    name="content"
+    label="Article"
+    ai-url="{{ route('editor.ai') }}"
+    :ai-actions="['Proofread', 'Improve writing', 'Make shorter', 'Make longer', 'Summarize']"
+/>
+```
+
+### Automatic Scope Detection
+
+| Editor State | `scope` | `content` sent | On **Accept** |
+| :--- | :--- | :--- | :--- |
+| Text highlighted | `"selection"` | Selected HTML fragment | Replaces the highlighted range |
+| No highlight, document has content | `"document"` | Full document HTML | Replaces the document in one undoable step |
+| No highlight, document is empty | `"insert"` | `null` | Inserts generated HTML into the editor |
+
+### Example Laravel Backend (Laravel AI SDK)
+
+The dock sends `POST` JSON `{ prompt, scope, content, tools }` with `X-CSRF-TOKEN` and expects `{ html: "<p>...</p>" }` (or `{ text: "..." }` fallback). Use `Tiptap::aiSystemPrompt($tools)` so the model strictly outputs clean HTML fragments matching the editor's active tools:
+
+```php
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use LazyUI\Support\Tiptap;
+use function Laravel\Ai\agent;
+
+Route::post('/editor/ai', function (Request $request): JsonResponse {
+    $validated = $request->validate([
+        'prompt' => ['required', 'string', 'max:1000'],
+        'scope' => ['required', 'in:selection,document,insert'],
+        'content' => ['nullable', 'string', 'max:20000'],
+        'tools' => ['nullable', 'array'],
+        'tools.*' => ['string'],
+    ]);
+
+    $tools = $validated['tools'] ?? Tiptap::PRESETS['standard'];
+
+    $response = agent(
+        instructions: Tiptap::aiSystemPrompt($tools),
+    )->prompt(json_encode([
+        'instruction' => $validated['prompt'],
+        'scope' => $validated['scope'],
+        'content' => $validated['content'] ?? null,
+    ], JSON_UNESCAPED_UNICODE));
+
+    return response()->json([
+        'html' => Tiptap::sanitize($response->text, tools: $tools),
+    ]);
+})->middleware('auth')->name('editor.ai');
+```
+
+> **Custom JS / Livewire Fallback:** Passing `'ai'` explicitly in `:tools` without `ai-url` dispatches a bubbling `CustomEvent('lazy-tiptap-ai')` with `{ id, prompt, scope, content, tools, signal, resolve, reject }`.
+
+---
+
 ## Server-Side Sanitization (`LazyUI\Support\Tiptap`)
 
 Never trust raw HTML submitted from the browser. Sanitize incoming content on the server using `Tiptap::sanitize()` with the exact same `preset`, `tools`, or `exclude` rules:
@@ -191,6 +251,8 @@ $cleanComment = Tiptap::sanitize(
 | `imageMode` | `string \| null` | auto | `'both'`, `'upload'`, or `'url'` (defaults to `'both'` if `uploadUrl` is set, else `'url'`). |
 | `maxImageSize` | `int` | `5` | Max image upload file size in MB. |
 | `uploadField` | `string` | `'image'` | Multipart form field name sent to `uploadUrl`. |
+| `aiUrl` | `string \| null` | `null` | Backend `POST` JSON endpoint for the floating bottom AI dock (`{ prompt, scope, content, tools }` -> `{ html }` or `{ text }`). |
+| `aiActions` | `array \| null` | `null` | Quick-action items shown above the AI bar on focus (defaults to `['Proofread', 'Improve writing', 'Make shorter', 'Make longer', 'Summarize']`). |
 | `container` | `string \| null` | `null` | Content max-width container: `'prose'` (`48rem`), `'sm'`, `'md'`, `'lg'`, `'xl'`, `'2xl'`, `'wide'`, `'full'`, or any CSS length (e.g. `'720px'`). |
 | `minHeight` | `string` | `'220px'` | Minimum editable area height. |
 | `maxHeight` | `string \| null` | `null` | Optional maximum height with internal scrolling. |
