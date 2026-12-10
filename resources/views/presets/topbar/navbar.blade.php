@@ -22,26 +22,15 @@
                 <span class="truncate text-sm font-semibold text-primary">{{ ucfirst('[path]') }}</span>
             </a>
 
-            <nav data-lazy-topbar-nav aria-label="Primary" class="hidden min-w-0 flex-1 items-center gap-1 overflow-hidden [&>*]:shrink-0 lg:flex">
-                <a
-                    href="{{ url('/[path]') }}"
-                    class="rounded-lg bg-elevated px-2.5 py-1.5 text-[13px] font-medium text-primary whitespace-nowrap"
-                >
+            <x-lazy::layout.nav orientation="horizontal" data-lazy-topbar-nav label="Primary" class="hidden lg:flex">
+                <x-lazy::layout.nav.item href="{{ url('/[path]') }}" :active="true">
                     Overview
-                </a>
+                </x-lazy::layout.nav.item>
 
                 {{-- Orders Dropdown + Nested Submenu --}}
                 <x-lazy::dropdown position="bottom-start" width="w-48" class="inline-flex items-center">
                     <x-slot:trigger>
-                        <button
-                            type="button"
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary"
-                        >
-                            <span>Orders</span>
-                            <svg class="size-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" />
-                            </svg>
-                        </button>
+                        <x-lazy::layout.nav.item as="button" chevron>Orders</x-lazy::layout.nav.item>
                     </x-slot:trigger>
 
                     <x-lazy::dropdown.item href="#">All Orders</x-lazy::dropdown.item>
@@ -57,15 +46,7 @@
                 {{-- Catalog Dropdown + Nested Submenu --}}
                 <x-lazy::dropdown position="bottom-start" width="w-48" class="inline-flex items-center">
                     <x-slot:trigger>
-                        <button
-                            type="button"
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary"
-                        >
-                            <span>Catalog</span>
-                            <svg class="size-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" />
-                            </svg>
-                        </button>
+                        <x-lazy::layout.nav.item as="button" chevron>Catalog</x-lazy::layout.nav.item>
                     </x-slot:trigger>
 
                     <x-lazy::dropdown.item href="#">Products</x-lazy::dropdown.item>
@@ -77,25 +58,13 @@
                     </x-lazy::dropdown.submenu>
                 </x-lazy::dropdown>
 
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Customers
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Analytics
-                </a>
+                <x-lazy::layout.nav.item href="#">Customers</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Analytics</x-lazy::layout.nav.item>
 
                 {{-- Management Dropdown + Nested Submenu --}}
                 <x-lazy::dropdown position="bottom-start" width="w-48" class="inline-flex items-center">
                     <x-slot:trigger>
-                        <button
-                            type="button"
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary"
-                        >
-                            <span>Management</span>
-                            <svg class="size-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" />
-                            </svg>
-                        </button>
+                        <x-lazy::layout.nav.item as="button" chevron>Management</x-lazy::layout.nav.item>
                     </x-slot:trigger>
 
                     <x-lazy::dropdown.item href="#">Users</x-lazy::dropdown.item>
@@ -107,47 +76,25 @@
                     </x-lazy::dropdown.submenu>
                 </x-lazy::dropdown>
 
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Billing
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Campaigns
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Invoices
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Reports
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Integrations
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Webhooks
-                </a>
-                <a href="#" class="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary">
-                    Audit Logs
-                </a>
+                <x-lazy::layout.nav.item href="#">Billing</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Campaigns</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Invoices</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Reports</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Integrations</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Webhooks</x-lazy::layout.nav.item>
+                <x-lazy::layout.nav.item href="#">Audit Logs</x-lazy::layout.nav.item>
 
                 {{-- Priority+ Overflow "More" Dropdown --}}
                 <div data-topbar-more hidden class="shrink-0">
                     <x-lazy::dropdown position="bottom-end" width="w-52" class="inline-flex items-center">
                         <x-slot:trigger>
-                            <button
-                                type="button"
-                                class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap text-secondary transition-colors hover:bg-elevated/60 hover:text-primary"
-                            >
-                                <span>More</span>
-                                <svg class="size-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m6 9 6 6 6-6" />
-                                </svg>
-                            </button>
+                            <x-lazy::layout.nav.item as="button" chevron>More</x-lazy::layout.nav.item>
                         </x-slot:trigger>
 
                         <div data-topbar-more-list class="space-y-0.5"></div>
                     </x-lazy::dropdown>
                 </div>
-            </nav>
+            </x-lazy::layout.nav>
         </div>
 
         {{-- Right: Actions + Profile --}}
@@ -338,60 +285,28 @@
     </div>
 
     {{-- Mobile Dropdown Nav --}}
-    <nav id="lazy-topbar-menu" aria-label="Mobile" hidden class="border-t border-subtle/60 bg-sidebar px-4 py-3 lg:hidden">
-        <ul class="space-y-1">
-            <li><a href="{{ url('/[path]') }}" class="block rounded-lg bg-elevated px-3 py-2 text-sm font-medium text-primary">Overview</a></li>
-            <li>
-                <details class="group">
-                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">
-                        <span>Orders</span>
-                        <svg class="size-3.5 text-muted transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6" />
-                        </svg>
-                    </summary>
-                    <ul class="mt-1 ml-3 space-y-0.5 border-l border-subtle pl-3 text-sm">
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">All Orders</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Pending Fulfillment</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Invoices</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">CSV Export</a></li>
-                    </ul>
-                </details>
-            </li>
-            <li>
-                <details class="group">
-                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">
-                        <span>Catalog</span>
-                        <svg class="size-3.5 text-muted transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6" />
-                        </svg>
-                    </summary>
-                    <ul class="mt-1 ml-3 space-y-0.5 border-l border-subtle pl-3 text-sm">
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Products</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Categories</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Stock Levels</a></li>
-                    </ul>
-                </details>
-            </li>
-            <li><a href="#" class="block rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">Customers</a></li>
-            <li><a href="#" class="block rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">Analytics</a></li>
-            <li>
-                <details class="group">
-                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">
-                        <span>Management</span>
-                        <svg class="size-3.5 text-muted transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6" />
-                        </svg>
-                    </summary>
-                    <ul class="mt-1 ml-3 space-y-0.5 border-l border-subtle pl-3 text-sm">
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Users</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Roles &amp; Permissions</a></li>
-                        <li><a href="#" class="block rounded-lg px-3 py-1.5 text-secondary hover:bg-elevated/60 hover:text-primary">Audit Logs</a></li>
-                    </ul>
-                </details>
-            </li>
-            <li><a href="#" class="block rounded-lg px-3 py-2 text-sm text-secondary hover:bg-elevated/60 hover:text-primary">Billing</a></li>
-        </ul>
-    </nav>
+    <x-lazy::layout.nav id="lazy-topbar-menu" label="Mobile" hidden class="space-y-1 border-t border-subtle/60 bg-sidebar px-4 py-3 lg:hidden">
+        <x-lazy::layout.nav.item href="{{ url('/[path]') }}" :active="true">Overview</x-lazy::layout.nav.item>
+        <x-lazy::layout.nav.group label="Orders" collapsible>
+            <x-lazy::layout.nav.item href="#">All Orders</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Pending Fulfillment</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Invoices</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">CSV Export</x-lazy::layout.nav.item>
+        </x-lazy::layout.nav.group>
+        <x-lazy::layout.nav.group label="Catalog" collapsible>
+            <x-lazy::layout.nav.item href="#">Products</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Categories</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Stock Levels</x-lazy::layout.nav.item>
+        </x-lazy::layout.nav.group>
+        <x-lazy::layout.nav.item href="#">Customers</x-lazy::layout.nav.item>
+        <x-lazy::layout.nav.item href="#">Analytics</x-lazy::layout.nav.item>
+        <x-lazy::layout.nav.group label="Management" collapsible>
+            <x-lazy::layout.nav.item href="#">Users</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Roles &amp; Permissions</x-lazy::layout.nav.item>
+            <x-lazy::layout.nav.item href="#">Audit Logs</x-lazy::layout.nav.item>
+        </x-lazy::layout.nav.group>
+        <x-lazy::layout.nav.item href="#">Billing</x-lazy::layout.nav.item>
+    </x-lazy::layout.nav>
 </header>
 
 <script>
@@ -413,7 +328,7 @@
             const moreList = moreEl?.querySelector('[data-topbar-more-list]');
             if (!moreEl || !moreList) return;
 
-            const items = Array.from(nav.children).filter((el) => el !== moreEl);
+            const items = Array.from(nav.children).filter((el) => el !== moreEl && !el.hasAttribute('data-lazy-nav-indicator'));
             items.forEach((el) => el.removeAttribute('hidden'));
             moreEl.setAttribute('hidden', '');
             moreList.innerHTML = '';

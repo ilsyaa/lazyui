@@ -307,6 +307,37 @@ main::-webkit-scrollbar-track {
 }
 
 /* Collapsible navigation group (<details> / ::details-content) */
+.lazy-nav-indicator {
+    transition:
+        transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 170ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 170ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 140ms ease;
+    will-change: transform, width, height, opacity;
+}
+
+.lazy-nav-indicator[data-instant="true"] {
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lazy-nav-indicator {
+        transition: none !important;
+    }
+}
+
+@media (hover: hover) {
+    .lazy-nav-item:not([aria-current="page"]):not([aria-disabled="true"]):hover,
+    [data-lazy-nav-summary]:hover {
+        background-color: color-mix(in oklab, var(--bg-elevated) 60%, transparent);
+    }
+
+    [data-lazy-nav="ready"] .lazy-nav-item:not([aria-current="page"]):not([aria-disabled="true"]):hover,
+    [data-lazy-nav="ready"] [data-lazy-nav-summary]:hover {
+        background-color: transparent;
+    }
+}
+
 .lazy-nav-collapse > summary::-webkit-details-marker {
     display: none;
 }

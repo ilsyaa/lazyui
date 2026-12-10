@@ -156,7 +156,8 @@ function openNavFlyout(group, summary) {
     }
 
     const list = document.createElement('div');
-    list.className = 'space-y-0.5';
+    list.className = 'relative space-y-0.5';
+    list.setAttribute('data-lazy-nav', '');
     links.forEach((link) => {
         const clone = link.cloneNode(true);
         clone.addEventListener('click', () => closeNavFlyout());
@@ -276,8 +277,8 @@ function syncActiveNav(targetPath = window.location.pathname, syncGroups = true)
 
         if (isActive) {
             link.setAttribute('aria-current', 'page');
-            link.classList.add('bg-elevated', 'text-primary');
-            link.classList.remove('text-secondary', 'hover:bg-elevated/60', 'hover:text-primary');
+            link.classList.add('bg-elevated', 'font-medium', 'text-primary');
+            link.classList.remove('text-secondary', 'hover:text-primary');
             icon?.classList.add('text-primary');
             icon?.classList.remove('text-secondary');
 
@@ -288,8 +289,8 @@ function syncActiveNav(targetPath = window.location.pathname, syncGroups = true)
             }
         } else {
             link.removeAttribute('aria-current');
-            link.classList.remove('bg-elevated', 'text-primary');
-            link.classList.add('text-secondary', 'hover:bg-elevated/60', 'hover:text-primary');
+            link.classList.remove('bg-elevated', 'font-medium', 'text-primary');
+            link.classList.add('text-secondary', 'hover:text-primary');
             icon?.classList.remove('text-primary');
             icon?.classList.add('text-secondary');
         }

@@ -12,7 +12,7 @@
     {{-- Module Nav Sections --}}
     <div data-lazy-scroll class="flex-1 overflow-y-auto px-3 py-3 lg:pt-2">
         {{-- Automations Module --}}
-        <div data-dual-section="automations" class="space-y-5">
+        <x-lazy::layout.nav data-dual-section="automations" label="Automations" class="space-y-5">
             <x-lazy::layout.nav.group label="General" variant="label" collapsible open>
                 <x-lazy::layout.nav.item href="{{ url('/[path]') }}" :active="request()->is('[path]')">
                     <x-slot:icon>
@@ -78,10 +78,10 @@
                     Reporting
                 </x-lazy::layout.nav.item>
             </x-lazy::layout.nav.group>
-        </div>
+        </x-lazy::layout.nav>
 
         {{-- Overview Module --}}
-        <div data-dual-section="overview" class="space-y-5">
+        <x-lazy::layout.nav data-dual-section="overview" label="Overview" class="space-y-5">
             <x-lazy::layout.nav.group label="Workspace" variant="label" collapsible open>
                 <x-lazy::layout.nav.item href="{{ url('/[path]') }}" :active="request()->is('[path]')">
                     <x-slot:icon>
@@ -129,10 +129,10 @@
                     Reports
                 </x-lazy::layout.nav.item>
             </x-lazy::layout.nav.group>
-        </div>
+        </x-lazy::layout.nav>
 
         {{-- Analytics Module --}}
-        <div data-dual-section="analytics" class="space-y-5">
+        <x-lazy::layout.nav data-dual-section="analytics" label="Analytics" class="space-y-5">
             <x-lazy::layout.nav.group label="Metrics" variant="label" collapsible open>
                 <x-lazy::layout.nav.item href="#">
                     <x-slot:icon>
@@ -180,10 +180,10 @@
                     CSV History
                 </x-lazy::layout.nav.item>
             </x-lazy::layout.nav.group>
-        </div>
+        </x-lazy::layout.nav>
 
         {{-- Settings Module --}}
-        <div data-dual-section="settings" class="space-y-5">
+        <x-lazy::layout.nav data-dual-section="settings" label="Settings" class="space-y-5">
             <x-lazy::layout.nav.group label="Configuration" variant="label" collapsible open>
                 <x-lazy::layout.nav.item href="#">
                     <x-slot:icon>
@@ -225,6 +225,6 @@
                     Audit Logs
                 </x-lazy::layout.nav.item>
             </x-lazy::layout.nav.group>
-        </div>
+        </x-lazy::layout.nav>
     </div>
 </div>

@@ -1,13 +1,16 @@
 @props([
+    'as' => 'a',
     'href' => '#',
     'active' => false,
     'badge' => null,
     'dot' => null,
+    'chevron' => false,
     'disabled' => false,
     'navigate' => false,
 ])
 
 @php
+    $isButton = $as === 'button';
     $dotClass = match ($dot) {
         true, 'accent' => 'bg-accent',
         'primary' => 'bg-primary',
@@ -22,22 +25,35 @@
         'chart-5' => 'bg-chart-5',
         default => is_string($dot) && $dot !== '' ? $dot : null,
     };
+
+    $classes = $attributes->class([
+        'lazy-nav-item relative z-10 flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors [[data-orientation=horizontal]_&]:gap-1 [[data-orientation=horizontal]_&]:text-[13px] [[data-orientation=horizontal]_&]:whitespace-nowrap',
+        'cursor-pointer' => $isButton && ! $disabled,
+        'pointer-events-none opacity-55 select-none text-muted' => $disabled,
+        'bg-elevated font-medium text-primary' => $active && ! $disabled,
+        'text-secondary hover:text-primary' => ! $active && ! $disabled,
+    ]);
 @endphp
 
-<a
-    data-lazy-nav-item
-    title="{{ trim(strip_tags($slot)) }}"
-    @if (! $disabled) href="{{ $href }}" @else aria-disabled="true" tabindex="-1" @endif
-    @if ($navigate && ! $disabled) wire:navigate @endif
-    @if ($active && ! $disabled) aria-current="page" @endif
-    {{ $attributes->class([
-        'flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors',
-        'pointer-events-none opacity-55 select-none text-muted' => $disabled,
-        'bg-elevated text-primary' => $active && ! $disabled,
-        'text-secondary hover:bg-elevated/60 hover:text-primary' => ! $active && ! $disabled,
-    ]) }}
->
-    <span class="flex min-w-0 items-center gap-2.5">
+@if ($isButton)
+    <button
+        type="button"
+        data-lazy-nav-item
+        @if ($disabled) disabled aria-disabled="true" @endif
+        @if ($active && ! $disabled) aria-current="page" @endif
+        {{ $classes }}
+    >
+@else
+    <a
+        data-lazy-nav-item
+        title="{{ trim(strip_tags($slot)) }}"
+        @if (! $disabled) href="{{ $href }}" @else aria-disabled="true" tabindex="-1" @endif
+        @if ($navigate && ! $disabled) wire:navigate @endif
+        @if ($active && ! $disabled) aria-current="page" @endif
+        {{ $classes }}
+    >
+@endif
+    <span class="flex min-w-0 items-center gap-2.5 [[data-orientation=horizontal]_&]:gap-1.5">
         @isset($icon)
             <span data-lazy-nav-icon @class(['inline-flex size-4 shrink-0 items-center justify-center [&>svg]:size-full', 'text-primary' => $active, 'text-secondary' => ! $active])>
                 {{ $icon }}
@@ -51,7 +67,11 @@
         <span data-lazy-nav-label class="truncate">{{ $slot }}</span>
     </span>
 
-    @if ($badge !== null || (isset($icon) && $dotClass))
+    @if ($chevron)
+        <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+        </svg>
+    @elseif ($badge !== null || (isset($icon) && $dotClass))
         <span data-lazy-nav-badge class="flex shrink-0 items-center gap-1.5">
             @if (isset($icon) && $dotClass)
                 <span data-lazy-nav-dot-trailing class="size-2 rounded-full {{ $dotClass }}" aria-hidden="true"></span>
@@ -64,4 +84,8 @@
             @endif
         </span>
     @endif
-</a>
+@if ($isButton)
+    </button>
+@else
+    </a>
+@endif

@@ -6,13 +6,14 @@
     D
 </a>
 
-<div class="flex flex-1 flex-col items-center gap-1.5">
+<div data-lazy-nav class="relative flex flex-1 flex-col items-center gap-1.5">
     <button
         type="button"
         data-dual-module="overview"
         title="Overview"
         aria-label="Overview module"
-        class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated/70 hover:text-primary data-active:bg-elevated data-active:text-primary"
+        data-lazy-nav-item
+        class="lazy-nav-item relative z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:text-primary data-active:bg-elevated data-active:text-primary"
     >
         <svg class="size-4 text-chart-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -26,7 +27,8 @@
         data-dual-module="automations"
         title="Automations"
         aria-label="Automations module"
-        class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated/70 hover:text-primary data-active:bg-elevated data-active:text-primary"
+        data-lazy-nav-item
+        class="lazy-nav-item relative z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:text-primary data-active:bg-elevated data-active:text-primary"
     >
         <svg class="size-4 text-chart-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="6" cy="6" r="2.5" />
@@ -43,7 +45,8 @@
         data-dual-module="analytics"
         title="Analytics"
         aria-label="Analytics module"
-        class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated/70 hover:text-primary data-active:bg-elevated data-active:text-primary"
+        data-lazy-nav-item
+        class="lazy-nav-item relative z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:text-primary data-active:bg-elevated data-active:text-primary"
     >
         <svg class="size-4 text-chart-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19V5" />
@@ -58,7 +61,8 @@
         data-dual-module="settings"
         title="Settings"
         aria-label="Settings module"
-        class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated/70 hover:text-primary data-active:bg-elevated data-active:text-primary"
+        data-lazy-nav-item
+        class="lazy-nav-item relative z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:text-primary data-active:bg-elevated data-active:text-primary"
     >
         <svg class="size-4 text-chart-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
