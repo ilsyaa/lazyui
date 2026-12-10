@@ -3,7 +3,20 @@
    ========================================================================== */
 
 .lazy-colorpicker-surface {
-    border: 1px solid var(--border-subtle);
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+}
+
+html[theme-style="border"] .lazy-colorpicker-surface {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-colorpicker-surface {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
 }
 
 .lazy-colorpicker-trigger:focus-visible,
