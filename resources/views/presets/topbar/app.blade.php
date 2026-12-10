@@ -17,11 +17,9 @@
     <div class="flex min-h-dvh flex-col">
         @include('[path].layouts.navbar')
 
-        <main class="w-full flex-1 py-5 lg:py-8">
-            <x-lazy::layout.container :size="$containerSize ?? 'wide'" class="px-4 sm:px-6 lg:px-10">
-                @yield('content')
-                {{ $slot ?? '' }}
-            </x-lazy::layout.container>
+        <main class="w-full flex-1 px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
+            @yield('content')
+            {{ $slot ?? '' }}
         </main>
     </div>
 

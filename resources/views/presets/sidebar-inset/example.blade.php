@@ -48,6 +48,7 @@
 @endsection
 
 @section('content')
+    <x-lazy::layout.container size="wide">
     <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-medium tracking-tight text-primary">Dashboard</h1>
@@ -80,4 +81,5 @@
             Edit this page at <code class="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-primary">resources/views/[path]/index.blade.php</code> and customize your navigation in <code class="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-primary">resources/views/[path]/layouts/sidebar.blade.php</code>.
         </p>
     </section>
+    </x-lazy::layout.container>
 @endsection

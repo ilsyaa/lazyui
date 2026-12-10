@@ -3,6 +3,7 @@
 @section('title', 'Home — ' . ucfirst('[path]'))
 
 @section('content')
+    <x-lazy::layout.container size="wide">
     {{-- Breadcrumb --}}
     <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-2 text-xs text-secondary">
         <span class="font-medium text-primary">{{ ucfirst('[path]') }} Inc.</span>
@@ -52,4 +53,5 @@
             </button>
         </div>
     </section>
+    </x-lazy::layout.container>
 @endsection

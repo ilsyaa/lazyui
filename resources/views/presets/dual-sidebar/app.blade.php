@@ -51,11 +51,9 @@
 
                 {{-- Main Content Panel --}}
                 <main class="lazy-main min-h-0 min-w-0 flex-1 overflow-y-auto bg-canvas">
-                    <div class="w-full py-5 lg:py-8">
-                        <x-lazy::layout.container :size="$containerSize ?? 'wide'" :centered="$containerCentered ?? true" class="px-4 sm:px-6 lg:px-10">
-                            @yield('content')
-                            {{ $slot ?? '' }}
-                        </x-lazy::layout.container>
+                    <div class="w-full px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
+                        @yield('content')
+                        {{ $slot ?? '' }}
                     </div>
                 </main>
             </div>
