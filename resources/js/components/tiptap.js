@@ -644,6 +644,12 @@ class TiptapComponent extends LazyBaseComponent {
                 active = this.editor.isActive('table');
             } else if (cmd === 'fullscreen') {
                 active = this.element.getAttribute('data-fullscreen') === 'true';
+            } else if (cmd === 'codeBlock:off') {
+                active = false;
+                disabled = !this.editor.isActive('codeBlock');
+            } else if (cmd.startsWith('codeBlock:')) {
+                const lang = cmd.slice('codeBlock:'.length);
+                active = this.editor.isActive('codeBlock') && (this.editor.getAttributes('codeBlock').language || '') === lang;
             } else if (cmd === 'horizontalRule' || cmd === 'clearFormat' || cmd === 'image') {
                 active = false;
             } else if (cmd) {
@@ -677,6 +683,12 @@ class TiptapComponent extends LazyBaseComponent {
                 this.editor.isActive('orderedList') ||
                 this.editor.isActive('taskList');
             listTrigger.setAttribute('data-active', listActive ? 'true' : 'false');
+        }
+
+        // Code block dropdown active state
+        const codeBlockTrigger = this.element.querySelector('[data-tiptap-dropdown-trigger="codeBlock"]');
+        if (codeBlockTrigger) {
+            codeBlockTrigger.setAttribute('data-active', this.editor.isActive('codeBlock') ? 'true' : 'false');
         }
 
         // Highlight dropdown active state
@@ -876,6 +888,20 @@ class TiptapComponent extends LazyBaseComponent {
                     input.select();
                 });
             }
+        } else if (name === 'codeBlock') {
+            const input = menu.querySelector('[data-tiptap-code-input]');
+            const currentLang = this.editor?.isActive('codeBlock')
+                ? (this.editor.getAttributes('codeBlock').language || '')
+                : '';
+            this.codeSuggestionIndex = -1;
+            if (input) {
+                input.value = currentLang;
+                this.filterCodeSuggestions('');
+                queueMicrotask(() => {
+                    input.focus();
+                    input.select();
+                });
+            }
         } else if (name === 'table') {
             this.previewTableGrid(3, 3);
         }
@@ -971,7 +997,13 @@ class TiptapComponent extends LazyBaseComponent {
         else if (cmd === 'orderedList') chain.toggleOrderedList().run();
         else if (cmd === 'taskList') chain.toggleTaskList().run();
         else if (cmd === 'blockquote') chain.toggleBlockquote().run();
-        else if (cmd === 'codeBlock') chain.toggleCodeBlock().run();
+        else if (cmd === 'codeBlock:off') {
+            if (this.editor.isActive('codeBlock')) chain.toggleCodeBlock().run();
+        } else if (cmd.startsWith('codeBlock:')) {
+            const lang = cmd.slice('codeBlock:'.length) || null;
+            if (this.editor.isActive('codeBlock')) chain.updateAttributes('codeBlock', { language: lang }).run();
+            else chain.setCodeBlock({ language: lang }).run();
+        } else if (cmd === 'codeBlock') chain.toggleCodeBlock().run();
         else if (cmd === 'horizontalRule') chain.setHorizontalRule().run();
         else if (cmd === 'table') chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
         else if (cmd === 'clearFormat') chain.unsetAllMarks().clearNodes().run();
@@ -1038,6 +1070,91 @@ class TiptapComponent extends LazyBaseComponent {
 
     unsetLink() {
         this.editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+        this.closeDropdowns();
+    }
+
+    filterCodeSuggestions(query = '') {
+        const list = this.element.querySelector('[data-tiptap-code-suggestions]');
+        if (!list) return;
+
+        const q = String(query).trim().toLowerCase();
+        const items = Array.from(list.querySelectorAll('[data-tiptap-code-suggestion]'));
+        const currentLang = this.editor?.isActive('codeBlock')
+            ? (this.editor.getAttributes('codeBlock').language || '')
+            : null;
+
+        let visibleCount = 0;
+        let firstVisible = null;
+
+        items.forEach((item) => {
+            const slug = (item.getAttribute('data-tiptap-code-suggestion') || '').toLowerCase();
+            const label = (item.getAttribute('data-label') || '').toLowerCase();
+            const matched = !q || slug.includes(q) || label.includes(q);
+            item.hidden = !matched;
+            item.setAttribute('data-active', 'false');
+            if (matched) {
+                visibleCount++;
+                if (!firstVisible) firstVisible = item;
+                if (!q && currentLang !== null && slug === currentLang) {
+                    item.setAttribute('data-active', 'true');
+                }
+            }
+        });
+
+        this.codeSuggestionIndex = -1;
+        if (q && firstVisible) {
+            firstVisible.setAttribute('data-active', 'true');
+        }
+        list.hidden = visibleCount === 0;
+    }
+
+    stepCodeSuggestion(delta) {
+        const list = this.element.querySelector('[data-tiptap-code-suggestions]');
+        if (!list || list.hidden) return;
+
+        const visible = Array.from(list.querySelectorAll('[data-tiptap-code-suggestion]')).filter((el) => !el.hidden);
+        if (visible.length === 0) return;
+
+        this.codeSuggestionIndex = (this.codeSuggestionIndex + delta + visible.length) % visible.length;
+        visible.forEach((el, idx) => {
+            const active = idx === this.codeSuggestionIndex;
+            el.setAttribute('data-active', active ? 'true' : 'false');
+            if (active) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    applyCodeBlock(explicitLang = null) {
+        if (!this.editor) return;
+
+        let lang = explicitLang;
+        if (lang === null) {
+            const list = this.element.querySelector('[data-tiptap-code-suggestions]');
+            const visible = list && !list.hidden
+                ? Array.from(list.querySelectorAll('[data-tiptap-code-suggestion]')).filter((el) => !el.hidden)
+                : [];
+            if (this.codeSuggestionIndex >= 0 && visible[this.codeSuggestionIndex]) {
+                lang = visible[this.codeSuggestionIndex].getAttribute('data-tiptap-code-suggestion') || '';
+            } else {
+                const input = this.element.querySelector('[data-tiptap-code-input]');
+                const raw = (input?.value || '').trim().toLowerCase();
+                lang = raw.replace(/[^a-z0-9_+-]/g, '');
+            }
+        }
+
+        const attr = lang || null;
+        const chain = this.editor.chain().focus();
+        if (this.editor.isActive('codeBlock')) {
+            chain.updateAttributes('codeBlock', { language: attr }).run();
+        } else {
+            chain.setCodeBlock({ language: attr }).run();
+        }
+        this.closeDropdowns();
+    }
+
+    unsetCodeBlock() {
+        if (this.editor?.isActive('codeBlock')) {
+            this.editor.chain().focus().toggleCodeBlock().run();
+        }
         this.closeDropdowns();
     }
 
@@ -1298,6 +1415,30 @@ bindEditor('click', '[data-lazy-tiptap] [data-tiptap-link-unset]', (btn) => {
     TiptapComponent.getOrCreateInstance(root).unsetLink();
 });
 
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-code-apply]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).applyCodeBlock();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-code-unset]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).unsetCodeBlock();
+});
+
+bindEditor('click', '[data-lazy-tiptap] [data-tiptap-code-suggestion]', (btn) => {
+    const root = btn.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).applyCodeBlock(btn.getAttribute('data-tiptap-code-suggestion') ?? '');
+});
+
+bindEditor('input', '[data-lazy-tiptap] [data-tiptap-code-input]', (input) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    TiptapComponent.getOrCreateInstance(root).filterCodeSuggestions(input.value);
+});
+
 bindEditor('click', '[data-lazy-tiptap] [data-tiptap-search-prev]', (btn) => {
     const root = btn.closest('[data-lazy-tiptap]');
     if (!root) return;
@@ -1353,6 +1494,26 @@ bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-link-input]', (input, e) 
         e.preventDefault();
         const root = input.closest('[data-lazy-tiptap]');
         if (root) TiptapComponent.getOrCreateInstance(root).closeDropdowns();
+    }
+});
+
+bindEditor('keydown', '[data-lazy-tiptap] [data-tiptap-code-input]', (input, e) => {
+    const root = input.closest('[data-lazy-tiptap]');
+    if (!root) return;
+    const inst = TiptapComponent.getOrCreateInstance(root);
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        inst.stepCodeSuggestion(1);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        inst.stepCodeSuggestion(-1);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        inst.applyCodeBlock();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        inst.closeDropdowns();
     }
 });
 

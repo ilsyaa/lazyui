@@ -139,6 +139,7 @@ html[theme-style='flat'] .lazy-tiptap-surface {
 .lazy-tiptap-menu[hidden],
 .lazy-tiptap-swatch-popover[hidden],
 .lazy-tiptap-link-popover[hidden],
+.lazy-tiptap-code-popover[hidden],
 .lazy-tiptap-table-popover[hidden],
 .lazy-tiptap-search-popover[hidden] {
     display: none;
@@ -218,6 +219,26 @@ html[theme-style='flat'] .lazy-tiptap-surface {
     box-shadow:
         0 14px 32px -8px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.6)),
         0 2px 8px -2px light-dark(rgb(9 9 11 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+.lazy-tiptap-code-popover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10010;
+    max-width: calc(100vw - 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.lazy-tiptap-code-popover .lazy-tiptap-link-popover,
+.lazy-tiptap-code-popover .lazy-tiptap-menu {
+    position: static;
+}
+
+.lazy-tiptap-code-popover .lazy-tiptap-menu[hidden] {
+    display: none;
 }
 
 .lazy-tiptap-popover-icon {

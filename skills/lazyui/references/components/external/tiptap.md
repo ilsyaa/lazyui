@@ -185,6 +185,7 @@ $cleanComment = Tiptap::sanitize(
 | `preset` | `string` | `'standard'` | Toolbar preset: `minimal`, `standard`, or `full`. |
 | `tools` | `array \| null` | `null` | Explicit PHP allowlist of tool keys (overrides `preset`). |
 | `exclude` | `array` | `[]` | Tool keys to remove from the selected preset. |
+| `codeLanguages` | `array \| null` | `null` | Plain list of language slugs (`['php', 'go', 'rust']`) for the Code Block suggestion pill (defaults to 15 common languages; any custom slug can also be typed). |
 | `toolbar` | `bool` | `true` | Show or hide the toolbar. |
 | `uploadUrl` | `string \| null` | `null` | Backend `POST` endpoint URL for image uploads. |
 | `imageMode` | `string \| null` | auto | `'both'`, `'upload'`, or `'url'` (defaults to `'both'` if `uploadUrl` is set, else `'url'`). |

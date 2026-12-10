@@ -10,6 +10,7 @@
     'preset' => 'standard',
     'tools' => null,
     'exclude' => [],
+    'codeLanguages' => null,
     'toolbar' => true,
     'uploadUrl' => null,
     'imageMode' => null,
@@ -63,6 +64,28 @@
 
     $hasSearch = $has('search');
     $hasFullscreen = $has('fullscreen');
+
+    $defaultCodeLanguages = [
+        'php',
+        'blade',
+        'html',
+        'css',
+        'javascript',
+        'typescript',
+        'json',
+        'sql',
+        'bash',
+        'yaml',
+        'python',
+        'go',
+        'rust',
+        'java',
+        'markdown',
+    ];
+
+    $resolvedCodeLanguages = is_array($codeLanguages) && $codeLanguages !== []
+        ? array_values(array_filter(array_map(static fn (mixed $v): string => strtolower(trim((string) $v)), $codeLanguages), static fn (string $v): bool => $v !== ''))
+        : $defaultCodeLanguages;
 
     $resolvedImageMode = in_array($imageMode, ['both', 'upload', 'url'], true)
         ? $imageMode
@@ -232,9 +255,43 @@
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12" /><path d="M10 7h7" /><path d="M10 12h10" /><path d="M10 17h5" /></svg>
                                 </button>
                             @elseif ($tool === 'codeBlock')
-                                <button type="button" data-tiptap-cmd="codeBlock" title="Code Block" aria-label="Code Block" class="{{ $btnClass }}">
-                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-3 3 3 3" /><path d="m11 4 3 3-3 3" /><path d="M17 7h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
-                                </button>
+                                <div class="relative" data-tiptap-dropdown="codeBlock">
+                                    <button type="button" data-tiptap-dropdown-trigger="codeBlock" title="Code Block" aria-label="Code Block" aria-expanded="false" class="{{ $btnClass }} gap-0.5 px-1.5">
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-3 3 3 3" /><path d="m11 4 3 3-3 3" /><path d="M17 7h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
+                                        <svg class="size-3 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                                    </button>
+                                    <div data-tiptap-dropdown-menu="codeBlock" hidden class="lazy-tiptap-code-popover">
+                                        <div class="lazy-tiptap-link-popover">
+                                            <input
+                                                type="text"
+                                                data-tiptap-code-input
+                                                placeholder="Language (php, js, sql)..."
+                                                autocomplete="off"
+                                                class="h-7 w-44 bg-transparent px-2 text-xs text-primary placeholder:text-muted focus:outline-none sm:w-52"
+                                            >
+                                            <button type="button" data-tiptap-code-apply title="Apply code block" aria-label="Apply code block" class="lazy-tiptap-popover-icon">
+                                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg>
+                                            </button>
+                                            <span class="mx-0.5 h-4 w-px bg-subtle" aria-hidden="true"></span>
+                                            <button type="button" data-tiptap-code-unset title="Remove code block" aria-label="Remove code block" class="lazy-tiptap-popover-icon hover:text-danger">
+                                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></svg>
+                                            </button>
+                                        </div>
+
+                                        <div data-tiptap-code-suggestions class="lazy-tiptap-menu max-h-48 overflow-y-auto">
+                                            @foreach ($resolvedCodeLanguages as $lang)
+                                                <button
+                                                    type="button"
+                                                    data-tiptap-code-suggestion="{{ $lang }}"
+                                                    data-label="{{ $lang }}"
+                                                    class="lazy-tiptap-menu-item font-mono text-xs"
+                                                >
+                                                    <span>{{ $lang }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($tool === 'bold')
                                 <button type="button" data-tiptap-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold" class="{{ $btnClass }}">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" /></svg>
