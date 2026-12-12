@@ -21,7 +21,8 @@
     box-shadow: var(--header-shadow);
 }
 
-.lazy-dual-header {
+.lazy-dual-header,
+.lazy-topbar-header {
     border-bottom: var(--surface-border);
     box-shadow: var(--header-shadow);
 }

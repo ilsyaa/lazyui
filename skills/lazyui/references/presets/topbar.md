@@ -27,10 +27,10 @@ php artisan lazy:preset app --preset=topbar
 
 - **Blade Sections:** `@section('title', '...')` and `@section('content')`.
 - **Page Width:** Controlled per page via `<x-lazy::layout.container size="wide|xl|lg|md|sm">` inside `@section('content')`.
-- **Navbar:** Contains mobile menu button (`#lazy-topbar-toggle`), brand link, horizontal `<x-lazy::layout.nav orientation="horizontal" data-lazy-topbar-nav>`, fullscreen toggle (`[data-lazy-fullscreen-toggle]`, handled globally by `core/fullscreen.js`), Notifications popover, Theme quick-toggle, Appearance sheet trigger, and Profile dropdown.
+- **Navbar:** Contains mobile dropdown toggle (`#lazy-topbar-toggle` opening full-height `#lazy-topbar-panel`), brand link, horizontal `<x-lazy::layout.nav orientation="horizontal" data-lazy-topbar-nav>`, fullscreen toggle (`[data-lazy-fullscreen-toggle]` on `sm+`, handled globally by `core/fullscreen.js`), Notifications popover, and Profile dropdown.
 
 ## Interactive Features (`presets/topbar.js`)
 
 - **Nested Submenus:** Uses `<x-lazy::dropdown>` and `<x-lazy::dropdown.submenu>` for multi-level topbar menus.
-- **Priority+ (`More ▾`) Overflow:** Observes `[data-lazy-topbar-nav]` with `ResizeObserver` and moves overflowing links or dropdown groups into `[data-topbar-more]` automatically without clipping text.
-- **Mobile Collapse Menu:** `#lazy-topbar-toggle` toggles `#lazy-topbar-menu` on small screens and closes automatically on `wire:navigate`.
+- **Priority+ (`More ▾`) Overflow:** Observes `[data-lazy-topbar-nav]` with `ResizeObserver` and moves overflowing links or dropdown groups (including nested submenus and `wire:navigate`) into `[data-topbar-more]` automatically without clipping text.
+- **Full-Height Mobile Dropdown (Single Source of Truth):** Edit navigation items once inside `[data-lazy-topbar-nav]` in `navbar.blade.php`. On load and `livewire:navigated`, `presets/topbar.js` builds `#lazy-topbar-menu` inside `#lazy-topbar-panel` (`fixed` below the header, height `calc(100dvh - headerBottom)` with `LazyUI.scrollLock` so underlying content cannot bleed or scroll behind). Opening animates cleanly from top with `LazyMotion.stagger` row reveal, swaps the hamburger/close icon, includes collapsible `<details>` submenus, pinned footer utilities (`Appearance`, theme toggle, GitHub), and auto-closes on `Esc`, link click, or resize to `>= 1024px`.
