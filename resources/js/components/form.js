@@ -131,13 +131,155 @@ function unlockForm(form) {
     });
 }
 
+const FIELD_CONTAINER_SELECTOR = [
+    '.lazy-input',
+    '.lazy-textarea',
+    '[data-lazy-select]',
+    '[data-lazy-number]',
+    '[data-lazy-datepicker]',
+    '[data-lazy-timepicker]',
+    '[data-lazy-colorpicker]',
+    '[data-lazy-autocomplete]',
+    '[data-lazy-tiptap]',
+    '[data-lazy-otp]',
+].join(', ');
+
+const INVALID_TRIGGER_SELECTOR = [
+    '.lazy-select-trigger',
+    '.lazy-datepicker-trigger',
+    '.lazy-timepicker-trigger',
+    '.lazy-colorpicker-trigger',
+].join(', ');
+
+function findFieldContainer(control) {
+    return control.closest(FIELD_CONTAINER_SELECTOR) || control.parentElement || control;
+}
+
+function clearContainerError(container) {
+    if (!container) return;
+
+    container.querySelectorAll('[data-lazy-ajax-invalid="true"]').forEach((el) => {
+        el.removeAttribute('aria-invalid');
+        delete el.dataset.lazyAjaxInvalid;
+    });
+
+    container.querySelectorAll('[data-lazy-ajax-error="true"]').forEach((el) => el.remove());
+
+    container.querySelectorAll('[data-lazy-ajax-hidden-hint="true"]').forEach((hint) => {
+        hint.hidden = false;
+        delete hint.dataset.lazyAjaxHiddenHint;
+    });
+}
+
+function clearInputErrors(form) {
+    form.querySelectorAll('[data-lazy-ajax-invalid="true"]').forEach((el) => {
+        el.removeAttribute('aria-invalid');
+        delete el.dataset.lazyAjaxInvalid;
+    });
+
+    form.querySelectorAll('[data-lazy-ajax-error="true"]').forEach((el) => el.remove());
+
+    form.querySelectorAll('[data-lazy-ajax-hidden-hint="true"]').forEach((hint) => {
+        hint.hidden = false;
+        delete hint.dataset.lazyAjaxHiddenHint;
+    });
+}
+
+function findControlsForErrorKey(form, key) {
+    const candidates = [key];
+
+    if (key.includes('.')) {
+        const parts = key.split('.');
+        const bracket = `${parts[0]}${parts.slice(1).map((p) => `[${p}]`).join('')}`;
+        candidates.push(bracket, `${parts[0]}[]`);
+    }
+
+    const escapeSelector = (val) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(val) : val.replace(/"/g, '\\"'));
+
+    for (const name of candidates) {
+        const matches = Array.from(form.querySelectorAll(`[name="${escapeSelector(name)}"]`));
+        if (matches.length > 0) {
+            return matches;
+        }
+    }
+
+    return [];
+}
+
+function renderInputErrors(form, errors) {
+    if (!errors || typeof errors !== 'object') {
+        return false;
+    }
+
+    let renderedAny = false;
+
+    Object.entries(errors).forEach(([fieldKey, rawMessages]) => {
+        const messages = Array.isArray(rawMessages) ? rawMessages : [rawMessages];
+        const firstMessage = messages.map((m) => String(m).trim()).find(Boolean);
+        if (!firstMessage) return;
+
+        const controls = findControlsForErrorKey(form, fieldKey);
+        if (controls.length === 0) return;
+
+        const container = findFieldContainer(controls[0]);
+        clearContainerError(container);
+
+        controls.forEach((ctrl) => {
+            ctrl.setAttribute('aria-invalid', 'true');
+            ctrl.dataset.lazyAjaxInvalid = 'true';
+        });
+
+        container.querySelectorAll(INVALID_TRIGGER_SELECTOR).forEach((trigger) => {
+            trigger.setAttribute('aria-invalid', 'true');
+            trigger.dataset.lazyAjaxInvalid = 'true';
+        });
+
+        container.querySelectorAll('p.text-muted').forEach((hint) => {
+            if (!hint.hidden) {
+                hint.hidden = true;
+                hint.dataset.lazyAjaxHiddenHint = 'true';
+            }
+        });
+
+        const errorEl = document.createElement('p');
+        errorEl.className = 'mt-1.5 text-xs text-danger';
+        errorEl.dataset.lazyAjaxError = 'true';
+        errorEl.textContent = firstMessage;
+        container.appendChild(errorEl);
+        renderedAny = true;
+    });
+
+    return renderedAny;
+}
+
 function hideAjaxErrors(form) {
+    clearInputErrors(form);
     const box = form.querySelector('[data-lazy-form-errors]');
     if (box) {
         box.hidden = true;
         const list = box.querySelector('[data-lazy-form-error-list]');
         if (list) list.innerHTML = '';
     }
+}
+
+function extractValidationMessages(data, fallbackMessage) {
+    const messages = [];
+    if (data?.errors && typeof data.errors === 'object') {
+        Object.values(data.errors).forEach((fieldErrors) => {
+            if (Array.isArray(fieldErrors)) {
+                fieldErrors.forEach((msg) => {
+                    const text = String(msg).trim();
+                    if (text && !messages.includes(text)) {
+                        messages.push(text);
+                    }
+                });
+            }
+        });
+    } else if (fallbackMessage) {
+        messages.push(String(fallbackMessage));
+    }
+
+    return messages;
 }
 
 function renderAjaxErrors(form, data, fallbackMessage) {
@@ -151,16 +293,7 @@ function renderAjaxErrors(form, data, fallbackMessage) {
         return;
     }
 
-    const messages = [];
-    if (data?.errors && typeof data.errors === 'object') {
-        Object.values(data.errors).forEach((fieldErrors) => {
-            if (Array.isArray(fieldErrors)) {
-                fieldErrors.forEach((msg) => messages.push(String(msg)));
-            }
-        });
-    } else if (fallbackMessage) {
-        messages.push(String(fallbackMessage));
-    }
+    const messages = extractValidationMessages(data, fallbackMessage);
 
     if (messages.length === 0) {
         return;
@@ -173,6 +306,50 @@ function renderAjaxErrors(form, data, fallbackMessage) {
         list.appendChild(li);
     });
     box.hidden = false;
+}
+
+function showAjaxErrorToast(toastHandle, data, fallbackMessage, toastMode = 'first') {
+    if (!toastHandle && !window.LazyToast?.error) {
+        return;
+    }
+
+    const messages = extractValidationMessages(data, fallbackMessage);
+
+    if (toastMode === 'summary') {
+        const title = messages.length > 1
+            ? `${messages.length} validation errors`
+            : (messages[0] || fallbackMessage || 'Request failed.');
+
+        if (toastHandle) {
+            toastHandle.error(title);
+        } else {
+            window.LazyToast.error(title);
+        }
+        return;
+    }
+
+    const firstMsg = messages[0] || fallbackMessage || 'Request failed.';
+
+    if (toastHandle) {
+        toastHandle.error(firstMsg);
+    } else {
+        window.LazyToast.error(firstMsg);
+    }
+
+    if (toastMode === 'each' && messages.length > 1 && window.LazyToast?.error) {
+        messages.slice(1).forEach((msg) => {
+            window.LazyToast.error(msg);
+        });
+    }
+}
+
+function navigateTo(url) {
+    if (!url) return;
+    if (window.Livewire?.navigate) {
+        window.Livewire.navigate(url);
+        return;
+    }
+    window.location.assign(url);
 }
 
 function resetForm(form, silent = false) {
@@ -231,6 +408,11 @@ async function submitAjaxForm(form, formData) {
     const rawAction = form.getAttribute('action') || window.location.href;
     const htmlMethod = String(form.getAttribute('method') || 'POST').toUpperCase();
     const csrf = getCsrfToken(form);
+    const toastMode = form.dataset.toast || '';
+    const useToast = Boolean(toastMode) && Boolean(window.LazyToast?.loading);
+    const loadingToast = useToast
+        ? window.LazyToast.loading(getEffectiveMethod(form) === 'DELETE' ? 'Deleting...' : 'Saving...')
+        : null;
 
     let url = rawAction;
     const fetchOptions = {
@@ -265,7 +447,23 @@ async function submitAjaxForm(form, formData) {
         if (!res.ok) {
             const errorMsg =
                 (data && typeof data === 'object' && data.message) || res.statusText || `Request failed (${res.status})`;
+            const hasFieldErrors = res.status === 422 && data?.errors && typeof data.errors === 'object';
+
             renderAjaxErrors(form, data, errorMsg);
+
+            if (toastMode === 'summary' || toastMode === 'first' || toastMode === 'each') {
+                showAjaxErrorToast(loadingToast, data, errorMsg, toastMode);
+            } else {
+                const renderedInputs = hasFieldErrors ? renderInputErrors(form, data.errors) : false;
+                if (loadingToast) {
+                    if (renderedInputs) {
+                        loadingToast.dismiss();
+                    } else {
+                        showAjaxErrorToast(loadingToast, data, errorMsg, 'first');
+                    }
+                }
+            }
+
             finishForm(form, {
                 status: 'error',
                 httpStatus: res.status,
@@ -276,14 +474,31 @@ async function submitAjaxForm(form, formData) {
             return;
         }
 
+        const redirectUrl = data && typeof data === 'object' && typeof data.redirect === 'string' ? data.redirect : null;
+        if (loadingToast) {
+            if (redirectUrl) {
+                loadingToast.dismiss();
+            } else {
+                const successMsg = (data && typeof data === 'object' && data.message) || 'Saved.';
+                loadingToast.success(successMsg);
+            }
+        }
+
         finishForm(form, {
             status: 'success',
             httpStatus: res.status,
             response: data,
         });
+
+        if (redirectUrl) {
+            navigateTo(redirectUrl);
+        }
     } catch (err) {
         const errorMsg = err?.message || 'Network error occurred.';
         renderAjaxErrors(form, null, errorMsg);
+        if (loadingToast) {
+            showAjaxErrorToast(loadingToast, null, errorMsg, toastMode === 'each' ? 'each' : (toastMode === 'summary' ? 'summary' : 'first'));
+        }
         finishForm(form, {
             status: 'error',
             httpStatus: 0,
@@ -397,6 +612,24 @@ const offReset = LazyUI.on('reset', 'form[data-lazy-form]', (form) => {
     emitFormEvent(form, 'reset', null, { reason: 'native-reset' });
 });
 
+const clearFieldErrorOnEdit = (target) => {
+    if (!(target instanceof Element)) return;
+    const form = target.closest('form[data-lazy-form]');
+    if (!form) return;
+    const container = findFieldContainer(target);
+    if (container.querySelector('[data-lazy-ajax-error="true"], [data-lazy-ajax-invalid="true"]')) {
+        clearContainerError(container);
+    }
+};
+
+const offFieldInput = LazyUI.on('input', 'form[data-lazy-form] input, form[data-lazy-form] textarea', (el) => {
+    clearFieldErrorOnEdit(el);
+});
+
+const offFieldChange = LazyUI.on('change', 'form[data-lazy-form] input, form[data-lazy-form] select, form[data-lazy-form] textarea', (el) => {
+    clearFieldErrorOnEdit(el);
+});
+
 const onPageShow = () => resetAllForms();
 window.addEventListener('pageshow', onPageShow);
 
@@ -432,6 +665,8 @@ if (import.meta.hot) {
         resetAllForms();
         offSubmit?.();
         offReset?.();
+        offFieldInput?.();
+        offFieldChange?.();
         offNavigate?.();
         window.removeEventListener('pageshow', onPageShow);
         document.removeEventListener('livewire:init', registerLivewireHook);

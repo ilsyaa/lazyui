@@ -4,7 +4,10 @@
     "description": "DataTable SSR CRUD module with separate index, create, show, and edit pages using wire:navigate.",
     "requires": [
         "alert",
+        "badge",
+        "breadcrumb",
         "button",
+        "card",
         "datatable",
         "dropdown",
         "form",

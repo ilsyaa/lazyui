@@ -4,6 +4,7 @@
     'csrf' => true,
     'files' => false,
     'ajax' => false,
+    'toast' => false,
     'novalidate' => false,
     'spacing' => 'md',
     'preventDoubleSubmit' => true,
@@ -33,6 +34,15 @@
         default => 'space-y-5',
     };
 
+    $toastValue = is_string($toast) ? strtolower(trim($toast)) : $toast;
+    $toastEnabled = $toastValue !== false && $toastValue !== null && $toastValue !== '' && $toastValue !== 'false' && $toastValue !== '0';
+    $toastMode = match ($toastValue) {
+        'summary' => 'summary',
+        'first' => 'first',
+        'each' => 'each',
+        default => $toastEnabled ? 'input' : 'none',
+    };
+
     $resolvedErrors = [];
     if ($errorSummary && isset($errors)) {
         $bag = $errorBag !== 'default' ? $errors->getBag($errorBag) : $errors;
@@ -49,6 +59,7 @@
     @if ($novalidate) novalidate @endif
     data-lazy-form
     @if ($ajax) data-ajax="true" @endif
+    @if ($toastEnabled) data-toast="{{ $toastMode }}" @endif
     @if ($preventDoubleSubmit) data-prevent-double-submit="true" @endif
     @if ($disableOnSubmit) data-disable-on-submit="true" @endif
     @if ($errorSummary) data-error-summary="true" @endif

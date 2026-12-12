@@ -31,20 +31,30 @@ class {{ controllerClass }} extends Controller
         $validated = $request->validate($this->rules());
         ${{ modelVariable }} = {{ model }}::create($validated);
 
+        $intent = $request->input('intent', 'exit');
+        $redirect = $intent === 'stay'
+            ? route('{{ routePrefix }}.edit', ${{ modelVariable }})
+            : route('{{ routePrefix }}.index');
+
         if ($request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash('lazy-toast-success', '{{ modelLabel }} created successfully.');
+            }
+
             return response()->json([
                 'message' => '{{ modelLabel }} created successfully.',
+                'redirect' => $redirect,
                 'data' => ${{ modelVariable }},
             ], 201);
         }
 
-        if ($request->input('intent') === 'stay') {
+        if ($intent === 'stay') {
             return to_route('{{ routePrefix }}.edit', ${{ modelVariable }})
-                ->with('status', '{{ modelLabel }} created successfully.');
+                ->with('lazy-toast-success', '{{ modelLabel }} created successfully.');
         }
 
         return to_route('{{ routePrefix }}.index')
-            ->with('status', '{{ modelLabel }} created successfully.');
+            ->with('lazy-toast-success', '{{ modelLabel }} created successfully.');
     }
 
     public function show({{ model }} ${{ modelVariable }}): View
@@ -62,19 +72,27 @@ class {{ controllerClass }} extends Controller
         $validated = $request->validate($this->rules());
         ${{ modelVariable }}->update($validated);
 
+        $intent = $request->input('intent', 'exit');
+        $redirect = $intent === 'stay' ? null : route('{{ routePrefix }}.index');
+
         if ($request->expectsJson()) {
+            if ($redirect !== null && $request->hasSession()) {
+                $request->session()->flash('lazy-toast-success', '{{ modelLabel }} updated successfully.');
+            }
+
             return response()->json([
                 'message' => '{{ modelLabel }} updated successfully.',
+                'redirect' => $redirect,
                 'data' => ${{ modelVariable }},
             ]);
         }
 
-        if ($request->input('intent') === 'stay') {
-            return back()->with('status', '{{ modelLabel }} updated successfully.');
+        if ($intent === 'stay') {
+            return back()->with('lazy-toast-success', '{{ modelLabel }} updated successfully.');
         }
 
         return to_route('{{ routePrefix }}.index')
-            ->with('status', '{{ modelLabel }} updated successfully.');
+            ->with('lazy-toast-success', '{{ modelLabel }} updated successfully.');
     }
 
     public function destroy(Request $request): JsonResponse|RedirectResponse
@@ -94,7 +112,7 @@ class {{ controllerClass }} extends Controller
         }
 
         return to_route('{{ routePrefix }}.index')
-            ->with('status', "{$deleted} {{ resourceLabelLower }} deleted.");
+            ->with('lazy-toast-success', "{$deleted} {{ resourceLabelLower }} deleted.");
     }
 
     /**

@@ -133,7 +133,8 @@ Use `aside` for a classic 2-column settings layout (title & description on the l
 | `action` | `?string` | `null` | Form submission URL or route. Omit when using `wire:submit`. |
 | `csrf` | `bool` | `true` | Automatically inserts `@csrf` for non-`GET` forms. |
 | `files` | `bool` | `false` | Adds `enctype="multipart/form-data"` for file uploads. |
-| `ajax` | `bool` | `false` | Submits via `fetch()` (`Accept: application/json`), passes parsed backend JSON into `after-submit` (`detail.response`, `detail.httpStatus`), and renders `422` errors when `error-summary` is enabled. |
+| `ajax` | `bool` | `false` | Submits via `fetch()` (`Accept: application/json`), passes parsed backend JSON into `after-submit` (`detail.response`, `detail.httpStatus`), follows `response.redirect` when returned, renders inline field errors by default (`error-mode="input"`), and populates `error-summary` when enabled. |
+| `toast` | `bool\|string` | `false` | Connects `ajax` forms to `LazyToast`: `true` / `'input'` *(loading & success toast, keeps inline input errors)*, `'summary'` *(single concise toast with error count)*, `'first'` *(only the first validation error in a toast)*, or `'each'` *(one separate toast per specific error)*. |
 | `novalidate` | `bool` | `false` | Disables native browser validation popups. |
 | `spacing` | `string` | `'md'` | Vertical spacing between children: `none`, `sm`, `md`, `lg`. |
 | `prevent-double-submit` | `bool` | `true` | Blocks repeat submits and disables submit buttons while in flight. |

@@ -3,46 +3,36 @@
 @section('title', 'Create {{ modelLabel }}')
 
 @section('content')
-    <x-lazy::layout.container size="sm" class="space-y-6">
-        <div class="border-b border-subtle/60 pb-5">
-            <a
-                href="{{ route('{{ routePrefix }}.index') }}"
-                wire:navigate
-                class="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
+    <x-lazy::layout.container size="lg" class="space-y-6 pb-10">
+        <header>
+            <x-lazy::breadcrumb class="mb-3">
+                <x-lazy::breadcrumb.item :href="route('{{ routePrefix }}.index')" navigate>{{ resourceTitle }}</x-lazy::breadcrumb.item>
+                <x-lazy::breadcrumb.item active>New {{ modelLabelLower }}</x-lazy::breadcrumb.item>
+            </x-lazy::breadcrumb>
+            <h1 class="text-2xl font-medium tracking-[-0.015em] text-primary">Create {{ modelLabelLower }}</h1>
+            <p class="mt-1 text-sm text-secondary">Enter the record details below to add a new {{ modelLabelLower }}</p>
+        </header>
+
+        <x-lazy::card>
+            <x-lazy::form
+                :action="route('{{ routePrefix }}.store')"
+                method="POST"
+                ajax
+                toast="each"
+                novalidate
+                disable-on-submit
             >
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m15 18-6-6 6-6" />
-                </svg>
-                Back to {{ resourceTitle }}
-            </a>
+                @include('{{ viewPrefix }}._form', ['{{ modelVariable }}' => null])
 
-            <h1 class="text-xl font-semibold tracking-tight text-primary">Create {{ modelLabel }}</h1>
-            <p class="mt-1 text-sm text-muted">Fill in the details below to create a new {{ modelLabelLower }}.</p>
-        </div>
-
-        <x-lazy::form
-            :action="route('{{ routePrefix }}.store')"
-            method="POST"
-            disable-on-submit
-            error-summary
-            spacing="lg"
-        >
-            @include('{{ viewPrefix }}._form', ['{{ modelVariable }}' => null])
-
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-subtle/60 pt-5">
-                <x-lazy::button size="sm" variant="ghost" :href="route('{{ routePrefix }}.index')" wire:navigate>
-                    Cancel
-                </x-lazy::button>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <x-lazy::button size="sm" type="submit" name="intent" value="stay" variant="secondary">
-                        Save &amp; Stay
+                <x-lazy::form.actions divided>
+                    <x-lazy::button type="submit" name="intent" value="stay" variant="ghost">
+                        Save &amp; stay
                     </x-lazy::button>
-                    <x-lazy::button size="sm" type="submit" name="intent" value="exit">
-                        Create {{ modelLabel }}
+                    <x-lazy::button type="submit" name="intent" value="exit">
+                        Create {{ modelLabelLower }}
                     </x-lazy::button>
-                </div>
-            </div>
-        </x-lazy::form>
+                </x-lazy::form.actions>
+            </x-lazy::form>
+        </x-lazy::card>
     </x-lazy::layout.container>
 @endsection

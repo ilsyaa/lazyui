@@ -1,3 +1,9 @@
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+<x-lazy::form.section
+    title="{{ modelLabel }} details"
+    description="Core attributes stored for this {{ modelLabelLower }} record."
+    aside
+>
+    <x-lazy::form.grid cols="2">
 {{ pageFormFields }}
-</div>
+    </x-lazy::form.grid>
+</x-lazy::form.section>
