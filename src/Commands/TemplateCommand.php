@@ -75,7 +75,7 @@ class TemplateCommand extends Command
         $meta = $templates[$templateKey];
 
         return match ($templateKey) {
-            'crud' => $this->generateCrud($meta, $templateKey),
+            'crud', 'crud-single' => $this->generateCrud($meta, $templateKey),
             default => $this->unsupportedTemplate($templateKey),
         };
     }
@@ -566,6 +566,7 @@ class TemplateCommand extends Command
         $sheetFieldLines = [];
         $pageFieldLines = [];
         $pageShowLines = [];
+        $sheetShowLines = [];
         $detailFields = [];
         $fieldNames = [];
 
@@ -578,13 +579,14 @@ class TemplateCommand extends Command
             $dtColumnLines[] = "                <x-lazy::datatable.column data=\"{$name}\" label=\"{$label}\" />";
             $ruleLines[] = "            '{$name}' => {$field['rule']},";
 
-            $sheetFieldLines[] = $this->renderBladeField($field, null, '            ');
+            $sheetFieldLines[] = $this->renderBladeField($field, null, '                ');
             $pageField = $this->renderBladeField($field, $modelVariable, '    ');
             if (in_array($field['component'], ['textarea', 'switch'], true)) {
                 $pageField = "    <div class=\"sm:col-span-2\">\n    {$pageField}\n    </div>";
             }
             $pageFieldLines[] = $pageField;
             $pageShowLines[] = "            <div class=\"py-3.5 sm:grid sm:grid-cols-3 sm:gap-4\">\n                <dt class=\"text-sm font-medium text-muted\">{$label}</dt>\n                <dd class=\"mt-1 text-sm text-primary sm:col-span-2 sm:mt-0\">{{ \${$modelVariable}->{$name} ?? '—' }}</dd>\n            </div>";
+            $sheetShowLines[] = "                <div class=\"py-3 first:pt-0 last:pb-0 sm:grid sm:grid-cols-3 sm:gap-4\">\n                    <dt class=\"text-xs font-medium text-muted\">{$label}</dt>\n                    <dd data-crud-field=\"{$name}\" class=\"mt-1 text-sm text-primary sm:col-span-2 sm:mt-0\">—</dd>\n                </div>";
         }
 
         return [
@@ -611,6 +613,7 @@ class TemplateCommand extends Command
             'sheetFormFields' => implode("\n\n", $sheetFieldLines),
             'pageFormFields' => implode("\n\n", $pageFieldLines),
             'pageShowFields' => implode("\n", $pageShowLines),
+            'sheetShowFields' => implode("\n", $sheetShowLines),
             'detailFieldsJson' => json_encode($detailFields, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP),
             'fieldNamesArray' => $this->formatPhpStringList($fieldNames),
         ];
@@ -706,7 +709,7 @@ class TemplateCommand extends Command
         }
         $only = $templateKey === 'crud'
             ? "['index', 'create', 'store', 'show', 'edit', 'update']"
-            : "['index', 'store', 'update']";
+            : "['index', 'store', 'show', 'edit', 'update']";
 
         if ($panel !== '') {
             $block = <<<PHP

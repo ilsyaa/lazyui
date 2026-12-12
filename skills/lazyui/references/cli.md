@@ -69,6 +69,8 @@ php artisan lazy:preset workspace --preset=dual-sidebar
 - `resources/js/lazy/presets/{preset}.js` (when present)
 - `routes/{path}.php` (optionally linked in `routes/web.php`)
 
+See individual preset guides: [sidebar-inset](presets/sidebar-inset.md), [topbar](presets/topbar.md), [dual-sidebar](presets/dual-sidebar.md).
+
 ---
 
 ## `php artisan lazy:template`
@@ -81,10 +83,18 @@ For AI agents: **always pass explicit flags + `--no-interaction`** so the comman
 # Interactive step-by-step wizard (for human developers)
 php artisan lazy:template
 
-# Non-interactive CRUD (index, create, show, edit, _form views with wire:navigate)
+# Non-interactive CRUD (multi-page: index, create, show, edit, _form views with wire:navigate)
 php artisan lazy:template crud \
     --resource=invoices \
     --model=Invoice \
+    --panel=admin \
+    --force \
+    --no-interaction
+
+# Non-interactive Single-Page CRUD (single index view with slide-over Sheets + fetch JSON)
+php artisan lazy:template crud-single \
+    --resource=products \
+    --model=Product \
     --panel=admin \
     --force \
     --no-interaction
@@ -94,7 +104,7 @@ php artisan lazy:template crud \
 
 | Argument / Option | Description |
 | :--- | :--- |
-| `template` | Template folder name inside `packages/lazyui/templates/` (`crud`). |
+| `template` | Template folder name inside `packages/lazyui/templates/` (`crud` or `crud-single`). |
 | `--resource=` | Plural resource slug / URL segment (e.g. `products`, `users`, `invoices`). |
 | `--model=` | Eloquent model name or FQN (e.g. `Product` or `App\Models\Product`). Defaults to singular StudlyCase of `--resource`. |
 | `--panel=` | Optional preset panel slug (e.g. `admin`). Auto-targets `App\Http\Controllers\Admin`, `resources/views/admin/{resource}`, layout `admin.layouts.app`, and `routes/admin.php`. |
@@ -115,11 +125,10 @@ When `App\Models\{Model}` exists and its database table exists (`Schema::hasTabl
 
 When the model or table does not exist yet, it falls back cleanly to starter fields (`name`, `description`, `is_active`).
 
-### Generated Files (`crud`)
+### Available Templates
 
-- `app/Http/Controllers/{Panel?}/{Model}Controller.php` (`index` with Yajra `expectsJson()`, `create`, `store`, `show`, `edit`, `update`, unified `destroy`, inline `rules()`)
-- `resources/views/{panel?}/{resource}/index.blade.php` (`create.blade.php`, `show.blade.php`, `edit.blade.php`, `_form.blade.php`)
-- Appends `DELETE {resource}` and `Route::resource('{resource}', ...)` to `routes/{panel}.php` (or `routes/web.php`) idempotently.
+- [`crud`](templates/crud.md) — Multi-page CRUD (`index`, `create`, `show`, `edit`, `_form`) with `wire:navigate`.
+- [`crud-single`](templates/crud-single.md) — Single-page CRUD with slide-over Sheets and JSON `show`/`edit` endpoints.
 
 ---
 

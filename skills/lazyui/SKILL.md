@@ -25,15 +25,16 @@ LazyUI is a Blade + Tailwind CSS v4 + Vanilla JS component and layout preset kit
   ```bash
   php artisan lazy:preset admin --preset=sidebar-inset
   ```
-- Generate a feature template (e.g. DataTable CRUD in `sheet` or `page` mode — pass flags + `--no-interaction` when running from an AI agent):
+- Generate a feature template (`crud` multi-page or `crud-single` slide-over sheet — pass flags + `--no-interaction` when running from an AI agent):
   ```bash
-  php artisan lazy:template crud --resource=products --model=Product --ui=sheet --panel=admin --no-interaction
+  php artisan lazy:template crud --resource=products --model=Product --panel=admin --no-interaction
+  php artisan lazy:template crud-single --resource=products --model=Product --panel=admin --no-interaction
   ```
 - Publish the LazyUI AI Agent Skill (`SKILL.md` + `references/`):
   ```bash
   php artisan lazy:skill --target=.agents/skills/lazyui --force
   ```
-- See [references/cli.md](references/cli.md), [references/presets.md](references/presets.md), and [references/motion.md](references/motion.md) (`window.LazyMotion` & `data-lazy-motion`).
+- See [references/cli.md](references/cli.md), [references/theme.md](references/theme.md) (`window.LazySettings`), and [references/motion.md](references/motion.md) (`window.LazyMotion` & `data-lazy-motion`).
 
 ---
 
@@ -88,7 +89,22 @@ if (steps) {
 
 ---
 
-## 4. Component References
+## 4. Preset & Template References
+
+Read the matching reference before customizing a layout preset or scaffolding a feature template:
+
+### Layout Presets
+- [Sidebar Inset](references/presets/sidebar-inset.md) — `sidebar-inset` (collapsible sidebar + minimal icon rail & flyout)
+- [Topbar](references/presets/topbar.md) — `topbar` (horizontal navbar + nested submenus & Priority+ overflow)
+- [Dual Sidebar](references/presets/dual-sidebar.md) — `dual-sidebar` (icon rail module switcher + collapsible secondary panel)
+
+### Feature Templates
+- [CRUD (Multi-Page)](references/templates/crud.md) — `crud` (`index`, `create`, `show`, `edit`, `_form` with `wire:navigate`)
+- [CRUD (Single-Page Sheet)](references/templates/crud-single.md) — `crud-single` (DataTable + slide-over Sheets with JSON `show`/`edit` endpoints)
+
+---
+
+## 5. Component References
 
 Read the relevant reference file before using complex props or JS APIs:
 

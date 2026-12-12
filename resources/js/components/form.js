@@ -95,13 +95,25 @@ function syncSubmitterMirror(form, submitter) {
     form.appendChild(hidden);
 }
 
+function getExternalControls(form, selector = null) {
+    if (!form.id) {
+        return [];
+    }
+    const escapedId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(form.id) : form.id.replace(/"/g, '\\"');
+    return Array.from(document.querySelectorAll(`[form="${escapedId}"]`)).filter(
+        (el) => !form.contains(el) && (!selector || el.matches(selector)),
+    );
+}
+
 function lockControls(form, disableAllControls) {
     if (form.dataset.submitting !== 'true' || !form.isConnected) {
         return;
     }
 
     const selector = disableAllControls ? CONTROL_SELECTOR : SUBMIT_BUTTON_SELECTOR;
-    form.querySelectorAll(selector).forEach((el) => {
+    const controls = [...form.querySelectorAll(selector), ...getExternalControls(form, selector)];
+
+    controls.forEach((el) => {
         if (el.hasAttribute('data-lazy-submitter-mirror')) {
             return;
         }
@@ -119,13 +131,21 @@ function unlockForm(form) {
 
     form.querySelectorAll('input[data-lazy-submitter-mirror]').forEach((el) => el.remove());
 
-    form.querySelectorAll('[data-lazy-submitter-active]').forEach((btn) => {
+    const activeSubmitters = [
+        ...form.querySelectorAll('[data-lazy-submitter-active]'),
+        ...getExternalControls(form, '[data-lazy-submitter-active]'),
+    ];
+    activeSubmitters.forEach((btn) => {
         btn.removeAttribute('data-lazy-submitter-active');
         btn.removeAttribute('data-submitting');
         btn.removeAttribute('aria-busy');
     });
 
-    form.querySelectorAll('[data-lazy-locked="true"]').forEach((el) => {
+    const lockedControls = [
+        ...form.querySelectorAll('[data-lazy-locked="true"]'),
+        ...getExternalControls(form, '[data-lazy-locked="true"]'),
+    ];
+    lockedControls.forEach((el) => {
         el.disabled = false;
         delete el.dataset.lazyLocked;
     });
@@ -352,12 +372,16 @@ function navigateTo(url) {
     window.location.assign(url);
 }
 
+function findActiveSubmitter(form) {
+    return form.querySelector('[data-lazy-submitter-active]') || getExternalControls(form, '[data-lazy-submitter-active]')[0] || null;
+}
+
 function resetForm(form, silent = false) {
     if (!(form instanceof HTMLFormElement)) {
         return;
     }
 
-    const submitter = form.querySelector('[data-lazy-submitter-active]') || null;
+    const submitter = findActiveSubmitter(form);
     unlockForm(form);
 
     if (!silent) {
@@ -370,7 +394,7 @@ function finishForm(form, options = {}) {
         return;
     }
 
-    const submitter = form.querySelector('[data-lazy-submitter-active]') || null;
+    const submitter = findActiveSubmitter(form);
     unlockForm(form);
 
     emitFormEvent(form, 'after-submit', submitter, {
@@ -673,6 +697,245 @@ if (import.meta.hot) {
     });
 }
 
+const WIDGET_ROOT_SELECTOR = [
+    '[data-lazy-select]',
+    '[data-lazy-autocomplete]',
+    '[data-lazy-number]',
+    '[data-lazy-datepicker]',
+    '[data-lazy-timepicker]',
+    '[data-lazy-colorpicker]',
+    '[data-lazy-slider]',
+    '[data-lazy-otp]',
+    '[data-lazy-tiptap]',
+    '[data-lazy-fileupload]',
+].join(', ');
+
+function normalizeFieldName(raw) {
+    return String(raw || '')
+        .replace(/\[\]$/, '')
+        .replace(/\[(start|end|min|max)\]$/, '');
+}
+
+function resolveFieldData(data, fieldName) {
+    if (!data || typeof data !== 'object' || !fieldName) {
+        return { found: false, value: undefined };
+    }
+    if (Object.prototype.hasOwnProperty.call(data, fieldName)) {
+        return { found: true, value: data[fieldName] };
+    }
+
+    const normalized = normalizeFieldName(fieldName);
+    if (Object.prototype.hasOwnProperty.call(data, normalized)) {
+        return { found: true, value: data[normalized] };
+    }
+
+    if (normalized.includes('[') || normalized.includes('.')) {
+        const parts = normalized
+            .replace(/\[([^\]]*)\]/g, '.$1')
+            .split('.')
+            .filter(Boolean);
+        let current = data;
+        for (const part of parts) {
+            if (current === null || current === undefined || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, part)) {
+                return { found: false, value: undefined };
+            }
+            current = current[part];
+        }
+        return { found: true, value: current };
+    }
+
+    return { found: false, value: undefined };
+}
+
+function getWidgetFieldName(root) {
+    if (root.dataset.name) {
+        return root.dataset.name;
+    }
+    if (root.hasAttribute('data-lazy-number')) {
+        return root.querySelector('[data-lazy-number-input]')?.getAttribute('name') || '';
+    }
+    if (root.hasAttribute('data-lazy-slider')) {
+        return root.querySelector('[data-lazy-slider-input]')?.getAttribute('name') || '';
+    }
+    if (root.hasAttribute('data-lazy-otp')) {
+        return root.querySelector('[data-lazy-otp-value]')?.getAttribute('name') || '';
+    }
+    if (root.hasAttribute('data-lazy-tiptap')) {
+        return root.querySelector('input[type="hidden"][name]')?.getAttribute('name') || '';
+    }
+    return root.querySelector('[name]')?.getAttribute('name') || '';
+}
+
+function setWidgetValue(root, value, isClearing = false) {
+    const isEmpty = value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+
+    if (root.hasAttribute('data-lazy-select')) {
+        const inst = window.LazySelect?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-autocomplete')) {
+        const inst = window.LazyAutocomplete?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-number')) {
+        const inst = window.LazyNumberInput?.get(root);
+        inst?.setValue?.(isEmpty ? null : value, false);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-datepicker')) {
+        const inst = window.LazyDatePicker?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-timepicker')) {
+        const inst = window.LazyTimePicker?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-colorpicker')) {
+        const inst = window.LazyColorPicker?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-slider')) {
+        const inst = window.LazySlider?.get(root);
+        if (!isEmpty) inst?.setValue?.(value);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-otp')) {
+        const inst = window.LazyOtpInput?.get(root);
+        inst?.setValue?.(isEmpty ? '' : String(value), false);
+        return;
+    }
+    if (root.hasAttribute('data-lazy-tiptap')) {
+        const inst = window.LazyTiptap?.get(root);
+        if (isEmpty) inst?.clear?.();
+        else inst?.setContent?.(String(value));
+        return;
+    }
+    if (root.hasAttribute('data-lazy-fileupload') && isClearing) {
+        window.LazyFileUpload?.get(root)?.clear?.();
+    }
+}
+
+function setNativeControlValue(control, value, form) {
+    if (control instanceof HTMLInputElement) {
+        if (control.type === 'checkbox') {
+            const rawName = control.getAttribute('name') || '';
+            const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(rawName) : rawName.replace(/"/g, '\\"');
+            const group = rawName ? form.querySelectorAll(`input[type="checkbox"][name="${escaped}"]`) : [];
+            if (Array.isArray(value) || rawName.endsWith('[]') || group.length > 1) {
+                const list = Array.isArray(value) ? value.map(String) : value != null && value !== '' ? [String(value)] : [];
+                control.checked = list.includes(String(control.value));
+            } else {
+                control.checked = Boolean(value) && value !== '0' && value !== 'false';
+            }
+            return;
+        }
+        if (control.type === 'radio') {
+            control.checked = value !== null && value !== undefined && String(control.value) === String(value);
+            return;
+        }
+        control.value = value ?? '';
+        return;
+    }
+
+    if (control instanceof HTMLTextAreaElement) {
+        control.value = value ?? '';
+        return;
+    }
+
+    if (control instanceof HTMLSelectElement) {
+        if (control.multiple) {
+            const list = Array.isArray(value) ? value.map(String) : value != null && value !== '' ? [String(value)] : [];
+            Array.from(control.options).forEach((option) => {
+                option.selected = list.includes(option.value);
+            });
+        } else {
+            control.value = value ?? '';
+        }
+    }
+}
+
+function setFormAction(form, url) {
+    if (typeof url === 'string') {
+        form.setAttribute('action', url);
+    }
+}
+
+function setFormMethod(form, method) {
+    const normalized = String(method || 'POST').toUpperCase();
+    const htmlMethod = normalized === 'GET' ? 'GET' : 'POST';
+    form.setAttribute('method', htmlMethod);
+
+    const existing = form.querySelector('input[name="_method"]');
+    if (['PUT', 'PATCH', 'DELETE'].includes(normalized)) {
+        if (existing instanceof HTMLInputElement) {
+            existing.value = normalized;
+        } else {
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = '_method';
+            hidden.value = normalized;
+            form.prepend(hidden);
+        }
+    } else if (existing) {
+        existing.remove();
+    }
+}
+
+function fillFormValues(form, data = {}, clearMissing = false) {
+    hideAjaxErrors(form);
+    unlockForm(form);
+
+    form.querySelectorAll(WIDGET_ROOT_SELECTOR).forEach((root) => {
+        const fieldName = getWidgetFieldName(root);
+        if (!fieldName) {
+            if (clearMissing && root.hasAttribute('data-lazy-fileupload')) {
+                setWidgetValue(root, null, true);
+            }
+            return;
+        }
+
+        const resolved = resolveFieldData(data, fieldName);
+        if (resolved.found) {
+            setWidgetValue(root, resolved.value, clearMissing);
+        } else if (clearMissing) {
+            setWidgetValue(root, null, true);
+        }
+    });
+
+    form.querySelectorAll('input[name], textarea[name], select[name]').forEach((control) => {
+        if (control.closest(WIDGET_ROOT_SELECTOR)) {
+            return;
+        }
+        const name = control.getAttribute('name') || '';
+        if (
+            !name ||
+            name === '_token' ||
+            name === '_method' ||
+            control.hasAttribute('data-lazy-submitter-mirror') ||
+            (control instanceof HTMLInputElement && ['file', 'submit', 'button', 'reset'].includes(control.type))
+        ) {
+            return;
+        }
+
+        const resolved = resolveFieldData(data, name);
+        if (resolved.found) {
+            setNativeControlValue(control, resolved.value, form);
+        } else if (clearMissing) {
+            setNativeControlValue(control, control instanceof HTMLInputElement && control.type === 'checkbox' ? false : '', form);
+        }
+    });
+}
+
 function resolveForm(target) {
     if (!target) return null;
     const el = typeof target === 'string' ? document.getElementById(target) : target;
@@ -721,6 +984,22 @@ function createFormHandle(form) {
             if (listeners.size === 0) {
                 formListeners.delete(form);
             }
+        },
+        setAction(url) {
+            setFormAction(form, url);
+            return handle;
+        },
+        setMethod(method) {
+            setFormMethod(form, method);
+            return handle;
+        },
+        fill(data = {}) {
+            fillFormValues(form, data, false);
+            return handle;
+        },
+        clear(defaults = {}) {
+            fillFormValues(form, defaults, true);
+            return handle;
         },
         finish(options = {}) {
             finishForm(form, options);

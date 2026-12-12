@@ -224,6 +224,8 @@ const form = LazyForm.get('my-form-id'); // or pass an HTMLFormElement
 
 if (form) {
     const off = form.on((type, detail) => { /* ... */ });
+    form.setAction('/users/42').setMethod('PUT').fill({ name: 'Nadia', role: 'Admin' });
+    form.clear({ role: 'Member', status: 'active' });
     form.finish({ status: 'success', response });
     form.reset();
 }

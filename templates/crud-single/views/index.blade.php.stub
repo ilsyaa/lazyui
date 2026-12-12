@@ -1,0 +1,219 @@
+@extends('{{ layout }}')
+
+@section('title', '{{ resourceTitle }}')
+
+@section('content')
+    <x-lazy::layout.container id="{{ resource }}-crud-page" size="wide" class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-semibold tracking-tight text-primary">{{ resourceTitle }}</h1>
+                <p class="mt-1 text-sm text-muted">Browse, create, edit, and manage {{ resourceLabelLower }}.</p>
+            </div>
+
+            <x-lazy::button size="sm" variant="secondary" square aria-label="Add {{ modelLabel }}" title="Add {{ modelLabel }}" data-crud-create>
+                <x-slot:icon>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                </x-slot:icon>
+            </x-lazy::button>
+        </div>
+
+        <x-lazy::datatable
+            id="{{ tableId }}"
+            :src="route('{{ routePrefix }}.index')"
+            :server-side="true"
+        >
+            <x-slot:header>
+                <x-lazy::datatable.search placeholder="Search {{ resourceLabelLower }}..." class="w-full sm:w-64" />
+
+                <div class="flex items-center gap-2">
+                    <x-lazy::datatable.column-toggle />
+                </div>
+            </x-slot:header>
+
+            <x-slot:columns>
+{{ datatableColumns }}
+                <x-lazy::datatable.column label="Action" align="center" :orderable="false" :searchable="false" :hideable="false">
+                    <x-lazy::dropdown position="bottom-end" width="w-40">
+                        <x-lazy::dropdown.item data-crud-show="{{ route('{{ routePrefix }}.show', ':row.id') }}">
+                            <x-slot:icon>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                            </x-slot:icon>
+                            View
+                        </x-lazy::dropdown.item>
+
+                        <x-lazy::dropdown.item
+                            data-crud-edit="{{ route('{{ routePrefix }}.edit', ':row.id') }}"
+                            data-crud-update="{{ route('{{ routePrefix }}.update', ':row.id') }}"
+                        >
+                            <x-slot:icon>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
+                            </x-slot:icon>
+                            Edit
+                        </x-lazy::dropdown.item>
+
+                        <x-lazy::dropdown.separator />
+
+                        <x-lazy::dropdown.item
+                            variant="danger"
+                            data-dt-delete="{row.id}"
+                            data-dt-url="{{ route('{{ routePrefix }}.destroy') }}"
+                            data-dt-confirm="Delete this {{ modelLabelLower }}?"
+                        >
+                            <x-slot:icon>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            </x-slot:icon>
+                            Delete
+                        </x-lazy::dropdown.item>
+                    </x-lazy::dropdown>
+                </x-lazy::datatable.column>
+            </x-slot:columns>
+
+            <x-slot:bulk>
+                <x-lazy::button
+                    size="xs"
+                    variant="danger"
+                    square
+                    aria-label="Delete Selected"
+                    title="Delete Selected"
+                    data-dt-delete="{bulk.ids}"
+                    data-dt-url="{{ route('{{ routePrefix }}.destroy') }}"
+                    data-dt-confirm="Delete {bulk.count} selected {{ resourceLabelLower }}?"
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18" />
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        </svg>
+                    </x-slot:icon>
+                </x-lazy::button>
+            </x-slot:bulk>
+
+            <x-slot:footer>
+                <div class="flex items-center gap-3">
+                    <x-lazy::datatable.length :menu="[10, 25, 50, 100]" />
+                    <x-lazy::datatable.info />
+                </div>
+                <x-lazy::datatable.pagination />
+            </x-slot:footer>
+        </x-lazy::datatable>
+
+        <x-lazy::sheet id="{{ sheetId }}" title="Create {{ modelLabelLower }}" size="md">
+            <x-lazy::form
+                id="{{ formId }}"
+                :action="route('{{ routePrefix }}.store')"
+                method="POST"
+                ajax
+                toast="each"
+                novalidate
+                disable-on-submit
+            >
+{{ sheetFormFields }}
+            </x-lazy::form>
+
+            <x-slot:footer>
+                <div class="flex items-center justify-end gap-2">
+                    <x-lazy::button variant="ghost" data-lazy-sheet-close>Cancel</x-lazy::button>
+                    <x-lazy::button type="submit" form="{{ formId }}" data-crud-submit>Create {{ modelLabelLower }}</x-lazy::button>
+                </div>
+            </x-slot:footer>
+        </x-lazy::sheet>
+
+        <x-lazy::sheet id="{{ viewSheetId }}" title="{{ modelLabel }} details" size="md">
+            <dl class="divide-y divide-subtle/50">
+{{ sheetShowFields }}
+            </dl>
+
+            <x-slot:footer>
+                <div class="flex items-center justify-end">
+                    <x-lazy::button variant="secondary" data-lazy-sheet-close>Close</x-lazy::button>
+                </div>
+            </x-slot:footer>
+        </x-lazy::sheet>
+    </x-lazy::layout.container>
+
+    <script>
+        (() => {
+            const init = () => {
+                const page = document.getElementById('{{ resource }}-crud-page');
+                if (!page || page.dataset.crudInit === 'true' || !window.LazyForm) return;
+                page.dataset.crudInit = 'true';
+
+                const storeUrl = @json(route('{{ routePrefix }}.store'));
+                const titleEl = document.getElementById('{{ sheetId }}-title');
+                const submitBtn = page.querySelector('[data-crud-submit]');
+                const viewSheetEl = document.getElementById('{{ viewSheetId }}');
+                let loading = false;
+
+                const fetchRecord = async (url) => {
+                    if (loading || !url) return null;
+                    loading = true;
+                    try {
+                        const res = await fetch(url, {
+                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin',
+                        });
+                        if (!res.ok) throw new Error('Failed to load record.');
+                        const json = await res.json();
+                        return json?.data ?? json;
+                    } catch (err) {
+                        window.LazyToast?.error(err?.message || 'Failed to load record.');
+                        return null;
+                    } finally {
+                        loading = false;
+                    }
+                };
+
+                page.addEventListener('click', async (event) => {
+                    if (event.target.closest('[data-crud-create]')) {
+                        window.LazyForm.get('{{ formId }}')?.setAction(storeUrl).setMethod('POST').clear();
+                        if (titleEl) titleEl.textContent = 'Create {{ modelLabelLower }}';
+                        if (submitBtn) submitBtn.textContent = 'Create {{ modelLabelLower }}';
+                        window.LazySheet?.get('{{ sheetId }}')?.open();
+                        return;
+                    }
+
+                    const editBtn = event.target.closest('[data-crud-edit]');
+                    if (editBtn) {
+                        const record = await fetchRecord(editBtn.getAttribute('data-crud-edit'));
+                        if (!record) return;
+                        window.LazyForm.get('{{ formId }}')
+                            ?.setAction(editBtn.getAttribute('data-crud-update') || storeUrl)
+                            .setMethod('PUT')
+                            .fill(record);
+                        if (titleEl) titleEl.textContent = 'Edit {{ modelLabelLower }}';
+                        if (submitBtn) submitBtn.textContent = 'Save changes';
+                        window.LazySheet?.get('{{ sheetId }}')?.open();
+                        return;
+                    }
+
+                    const showBtn = event.target.closest('[data-crud-show]');
+                    if (showBtn) {
+                        const record = await fetchRecord(showBtn.getAttribute('data-crud-show'));
+                        if (!record) return;
+                        viewSheetEl?.querySelectorAll('[data-crud-field]').forEach((el) => {
+                            const value = record[el.dataset.crudField];
+                            el.textContent = value !== null && value !== undefined && value !== '' ? String(value) : '—';
+                        });
+                        window.LazySheet?.get('{{ viewSheetId }}')?.open();
+                    }
+                });
+
+                window.LazyForm.get('{{ formId }}')?.on('after-submit', ({ status }) => {
+                    if (status === 'success') {
+                        window.LazySheet?.get('{{ sheetId }}')?.close();
+                        window.LazyDataTable?.get('{{ tableId }}')?.reload(false);
+                    }
+                });
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init, { once: true });
+            } else {
+                init();
+            }
+        })();
+    </script>
+@endsection

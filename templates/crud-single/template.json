@@ -1,0 +1,17 @@
+{
+    "name": "crud-single",
+    "label": "CRUD Resource (Single-Page Sheet)",
+    "description": "Single-page DataTable SSR CRUD module with slide-over Sheets for create, edit, and view.",
+    "requires": [
+        "alert",
+        "badge",
+        "button",
+        "datatable",
+        "dropdown",
+        "form",
+        "input",
+        "layout",
+        "sheet",
+        "toast"
+    ]
+}

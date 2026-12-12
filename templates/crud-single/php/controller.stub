@@ -1,0 +1,83 @@
+<?php
+
+namespace {{ controllerNamespace }};
+
+use {{ modelFqn }};
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
+
+class {{ controllerClass }} extends Controller
+{
+    public function index(Request $request): View|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return DataTables::eloquent({{ model }}::query())->toJson();
+        }
+
+        return view('{{ viewPrefix }}.index');
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate($this->rules());
+        ${{ modelVariable }} = {{ model }}::create($validated);
+
+        return response()->json([
+            'message' => '{{ modelLabel }} created successfully.',
+            'data' => ${{ modelVariable }},
+        ], 201);
+    }
+
+    public function show({{ model }} ${{ modelVariable }}): JsonResponse
+    {
+        return response()->json([
+            'data' => ${{ modelVariable }},
+        ]);
+    }
+
+    public function edit({{ model }} ${{ modelVariable }}): JsonResponse
+    {
+        return response()->json([
+            'data' => ${{ modelVariable }},
+        ]);
+    }
+
+    public function update(Request $request, {{ model }} ${{ modelVariable }}): JsonResponse
+    {
+        $validated = $request->validate($this->rules());
+        ${{ modelVariable }}->update($validated);
+
+        return response()->json([
+            'message' => '{{ modelLabel }} updated successfully.',
+            'data' => ${{ modelVariable }},
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required'],
+        ]);
+
+        $deleted = {{ model }}::query()->whereKey($validated['ids'])->delete();
+
+        return response()->json([
+            'message' => "{$deleted} {{ resourceLabelLower }} deleted.",
+            'deleted' => $deleted,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        return [
+{{ validationRules }}
+        ];
+    }
+}
