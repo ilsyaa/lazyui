@@ -73,10 +73,21 @@ function hideAllNavs() {
     [...activeNavs].forEach((nav) => hideNav(nav));
 }
 
+function isItemHiddenByCollapsedGroup(item) {
+    let details = item.parentElement?.closest('details');
+    while (details) {
+        if (!details.open && !(item.matches('summary') && item.parentElement === details)) {
+            return true;
+        }
+        details = details.parentElement?.closest('details');
+    }
+    return false;
+}
+
 function resyncNav(nav) {
     const state = navStates.get(nav);
     if (!state || !state.visible || !state.activeItem) return;
-    if (!nav.isConnected || !state.activeItem.isConnected) {
+    if (!nav.isConnected || !state.activeItem.isConnected || isItemHiddenByCollapsedGroup(state.activeItem)) {
         hideNav(nav);
         return;
     }
@@ -116,15 +127,21 @@ document.addEventListener('pointerover', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
-    // If entering an open dropdown panel inside a horizontal nav, hide the parent nav's indicator
-    if (target.closest('[data-lazy-dropdown-panel]')) {
+    // Hide indicator when entering dropdown panels, section labels, or disabled nav items
+    if (target.closest('[data-lazy-dropdown-panel], [data-lazy-nav-section-label], [data-lazy-nav-item][aria-disabled="true"]')) {
         const outerNav = target.closest('[data-lazy-nav]');
         if (outerNav) hideNav(outerNav);
         return;
     }
 
     const item = target.closest(ITEM_SELECTOR);
-    if (!item) return;
+    if (!item) {
+        const nav = target.closest('[data-lazy-nav]');
+        if (nav && (target === nav || !target.closest('[data-lazy-nav-subitems], .space-y-0\\.5'))) {
+            hideNav(nav);
+        }
+        return;
+    }
 
     const nav = item.closest('[data-lazy-nav]');
     if (!nav) return;
@@ -141,15 +158,21 @@ document.addEventListener('pointerover', (event) => {
     }
 });
 
-// Resync when collapsible <details> toggles inside an active nav
+// Resync or hide when collapsible <details> toggles inside an active nav
 document.addEventListener(
     'toggle',
     (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const nav = target?.closest('[data-lazy-nav]');
-        if (nav) {
-            requestAnimationFrame(() => resyncNav(nav));
+        if (!nav) return;
+
+        const state = navStates.get(nav);
+        if (target instanceof HTMLDetailsElement && !target.open && state?.activeItem && isItemHiddenByCollapsedGroup(state.activeItem)) {
+            hideNav(nav);
+            return;
         }
+
+        requestAnimationFrame(() => resyncNav(nav));
     },
     true,
 );
