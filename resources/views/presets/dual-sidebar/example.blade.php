@@ -2,16 +2,6 @@
 
 @section('title', 'Dashboard — ' . ucfirst('[path]'))
 
-@section('breadcrumb')
-    <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted">
-        <span class="hidden sm:inline">{{ ucfirst('[path]') }}</span>
-        <svg class="hidden size-3 shrink-0 text-muted/60 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6" />
-        </svg>
-        <span class="truncate font-medium text-primary">Dashboard</span>
-    </nav>
-@endsection
-
 @section('content')
     <x-lazy::layout.container size="wide" class="space-y-6">
         <div>

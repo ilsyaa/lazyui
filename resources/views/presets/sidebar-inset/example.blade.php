@@ -2,51 +2,6 @@
 
 @section('title', 'Dashboard — ' . ucfirst('[path]'))
 
-@section('header')
-    <x-lazy::layout.header>
-        <x-lazy::breadcrumb>
-            <x-lazy::breadcrumb.item>{{ ucfirst('[path]') }}</x-lazy::breadcrumb.item>
-            <x-lazy::breadcrumb.item active>Dashboard</x-lazy::breadcrumb.item>
-        </x-lazy::breadcrumb>
-
-        <x-slot:actions>
-            <div class="flex items-center gap-1.5">
-                <button
-                    type="button"
-                    onclick="window.LazySettings?.setTheme('toggle')"
-                    aria-label="Toggle theme"
-                    title="Toggle light / dark theme"
-                    class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-secondary transition-colors hover:bg-elevated hover:text-primary"
-                >
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 3v18" />
-                        <path d="M12 8l5.5-3.2M12 12l7.5-4.3M12 16l6.5-3.8" />
-                    </svg>
-                </button>
-
-                <button
-                    type="button"
-                    data-lazy-sheet-open="lazy-settings-sheet"
-                    aria-label="Preferences"
-                    title="Preferences (Ctrl + D)"
-                    class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-secondary transition-colors hover:bg-elevated hover:text-primary"
-                >
-                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="4" x2="20" y1="6" y2="6" />
-                        <circle cx="9" cy="6" r="2" fill="currentColor" />
-                        <line x1="4" x2="20" y1="12" y2="12" />
-                        <circle cx="15" cy="12" r="2" fill="currentColor" />
-                        <line x1="4" x2="20" y1="18" y2="18" />
-                        <circle cx="10" cy="18" r="2" fill="currentColor" />
-                    </svg>
-                    <span class="hidden sm:inline">Preferences</span>
-                </button>
-            </div>
-        </x-slot:actions>
-    </x-lazy::layout.header>
-@endsection
-
 @section('content')
     <x-lazy::layout.container size="wide">
     <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

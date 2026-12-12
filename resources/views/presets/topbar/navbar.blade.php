@@ -99,8 +99,6 @@
 
         {{-- Right: Actions + Profile --}}
         <div class="flex shrink-0 items-center gap-1">
-            @yield('header-actions')
-
             {{-- GitHub Link (Example) --}}
             <a
                 href="https://github.com/ilsyaa/lazyui"

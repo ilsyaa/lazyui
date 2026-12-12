@@ -23,15 +23,9 @@
                     <path d="M4 8.5h16M4 15.5h10" />
                 </svg>
             </button>
-
-            <div class="min-w-0">
-                @yield('breadcrumb')
-            </div>
         </div>
 
         <div class="flex shrink-0 items-center gap-1">
-        @yield('header-actions')
-
         {{-- GitHub Link (Example) --}}
         <a
             href="https://github.com/ilsyaa/lazyui"
