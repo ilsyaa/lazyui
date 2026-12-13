@@ -13,11 +13,11 @@ LazyUI is a collection of full-stack components for accelerated Laravel developm
 ## Installation
 
 ```bash
-composer require ilsyaa/lazyui
+composer require velixs/lazyui
 ```
 More documentation https://lazyui.koding.in
 ## Contributing
-Repository Where you can contribute https://github.com/ilsyaa/lazyui-docs
+Repository Where you can contribute https://github.com/velixsid/lazyui-laravel
 
 ## License
 Lazy UI is open-sourced software licensed under the MIT license.

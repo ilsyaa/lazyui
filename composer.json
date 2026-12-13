@@ -1,8 +1,8 @@
 {
-    "name": "ilsyaa/lazyui",
+    "name": "velixs/lazyui",
     "description": "Beautifully designed components that you can copy and paste into your apps. Accessible. Customizable. Open Source.",
     "keywords": [],
-    "homepage": "https://github.com/ilsyaa/lazyui",
+    "homepage": "https://github.com/velixsid/lazyui-laravel-package",
     "license": "MIT",
     "type": "library",
     "minimum-stability": "stable",

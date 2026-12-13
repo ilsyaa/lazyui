@@ -28,7 +28,7 @@
         <div class="flex shrink-0 items-center gap-1">
         {{-- GitHub Link (Example) --}}
         <a
-            href="https://github.com/ilsyaa/lazyui"
+            href="https://github.com/velixsid/lazyui-laravel-package"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"

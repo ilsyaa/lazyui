@@ -5,7 +5,7 @@ description: Use whenever building or editing Laravel Blade / Livewire UI with L
 
 # LazyUI Component & Layout Skill
 
-LazyUI is a Blade + Tailwind CSS v4 + Vanilla JS component and layout preset kit for Laravel applications (`ilsyaa/lazyui`).
+LazyUI is a Blade + Tailwind CSS v4 + Vanilla JS component and layout preset kit for Laravel applications (`velixs/lazyui`).
 
 ---
 
