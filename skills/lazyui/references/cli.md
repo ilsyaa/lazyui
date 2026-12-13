@@ -110,7 +110,7 @@ php artisan lazy:template auth-split \
 
 | Argument / Option | Description |
 | :--- | :--- |
-| `template` | Template folder name inside `packages/lazyui/templates/` (`crud`, `crud-single`, `auth-split`, or `auth-full`). |
+| `template` | Template folder name inside `packages/lazyui/templates/` (`crud`, `crud-single`, `auth-split`, `auth-full`, or `errors`). |
 | `--resource=` | Plural resource slug / URL segment (e.g. `products`, `users`, `invoices`). |
 | `--model=` | Eloquent model name or FQN (e.g. `Product` or `App\Models\Product`). Defaults to singular StudlyCase of `--resource`. |
 | `--panel=` | Optional preset panel slug (e.g. `admin`). Auto-targets `App\Http\Controllers\Admin`, `resources/views/admin/{resource}`, layout `admin.layouts.app`, and `routes/admin.php`. |
@@ -137,6 +137,7 @@ When the model or table does not exist yet, it falls back cleanly to starter fie
 - [`crud-single`](templates/crud-single.md) — Single-page CRUD with slide-over Sheets and JSON `show`/`edit` endpoints.
 - [`auth-split`](templates/auth-split.md) — Split-screen authentication Blade views (`login`, `register`, `forgot-password`, `reset-password`) with `Route::view()` routes.
 - [`auth-full`](templates/auth-full.md) — Centered full-screen authentication Blade views (`login`, `register`, `forgot-password`, `reset-password`, `verify-email`, `confirm-password`, `two-factor-challenge`) with `Route::view()` routes.
+- [`errors`](templates/errors.md) — Complete HTTP error pages (`401`, `402`, `403`, `404`, `419`, `429`, `500`, `503`) published into `resources/views/errors/`.
 
 ---
 

@@ -77,6 +77,7 @@ class TemplateCommand extends Command
         return match ($templateKey) {
             'crud', 'crud-single' => $this->generateCrud($meta, $templateKey),
             'auth-split', 'auth-card', 'auth-full' => $this->generateAuth($meta, $templateKey),
+            'errors' => $this->generateErrors($meta, $templateKey),
             default => $this->unsupportedTemplate($templateKey),
         };
     }
@@ -220,6 +221,52 @@ class TemplateCommand extends Command
 
         $url = $panel !== '' ? "/{$panel}/{$resource}" : "/{$resource}";
         $this->components->info("Visit {$url} once your model & migration are ready.");
+        $this->newLine();
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Generates all standard Laravel HTTP error views into resources/views/errors/.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    protected function generateErrors(array $meta, string $templateKey): int
+    {
+        $this->checkRequiredComponents($meta, []);
+
+        $viewsDir = resource_path('views/errors');
+        $templateDir = (string) $meta['_dir'];
+        $viewStubDir = "{$templateDir}/views";
+
+        if (File::isDirectory($viewsDir) && File::files($viewsDir) !== [] && ! $this->option('force') && $this->input->isInteractive()) {
+            if (confirm('Existing error views in resources/views/errors/ will be replaced. Continue?', default: true)) {
+                $this->input->setOption('force', true);
+            } else {
+                $this->components->info('Cancelled.');
+
+                return self::SUCCESS;
+            }
+        }
+
+        $createdFiles = [];
+        foreach (File::files($viewStubDir) as $stubFile) {
+            $targetName = Str::beforeLast($stubFile->getFilename(), '.stub');
+            $targetFile = "{$viewsDir}/{$targetName}";
+            if ($this->writeFromStub($stubFile->getPathname(), $targetFile, [])) {
+                $createdFiles[] = Str::after($targetFile, base_path().DIRECTORY_SEPARATOR);
+            }
+        }
+
+        $this->newLine();
+        if ($createdFiles !== []) {
+            $this->components->success("Template '{$templateKey}' published to resources/views/errors/.");
+            $this->components->bulletList($createdFiles);
+        } else {
+            $this->components->info('No files were written.');
+        }
+
+        $this->components->info('Laravel will automatically render these views for HTTP errors (401, 402, 403, 404, 419, 429, 500, 503).');
         $this->newLine();
 
         return self::SUCCESS;

@@ -25,12 +25,13 @@ LazyUI is a Blade + Tailwind CSS v4 + Vanilla JS component and layout preset kit
   ```bash
   php artisan lazy:preset admin --preset=sidebar-inset
   ```
-- Generate a feature template (`crud`, `crud-single`, `auth-split`, or `auth-full` — pass flags + `--no-interaction` when running from an AI agent):
+- Generate a feature template (`crud`, `crud-single`, `auth-split`, `auth-full`, or `errors` — pass flags + `--no-interaction` when running from an AI agent):
   ```bash
   php artisan lazy:template crud --resource=products --model=Product --panel=admin --no-interaction
   php artisan lazy:template crud-single --resource=products --model=Product --panel=admin --no-interaction
   php artisan lazy:template auth-split --resource=auth --no-interaction
   php artisan lazy:template auth-full --resource=auth --no-interaction
+  php artisan lazy:template errors --force --no-interaction
   ```
 - Publish the LazyUI AI Agent Skill (`SKILL.md` + `references/`):
   ```bash
@@ -105,6 +106,7 @@ Read the matching reference before customizing a layout preset or scaffolding a 
 - [CRUD (Single-Page Sheet)](references/templates/crud-single.md) — `crud-single` (DataTable + slide-over Sheets with JSON `show`/`edit` endpoints)
 - [Auth (Split Screen)](references/templates/auth-split.md) — `auth-split` (monochrome split-screen `login`, `register`, `forgot-password`, `reset-password` Blade views + `Route::view()`)
 - [Auth (Full Screen)](references/templates/auth-full.md) — `auth-full` (centered full-screen `login`, `register`, `forgot-password`, `reset-password`, `verify-email`, `confirm-password`, `two-factor-challenge` Blade views + `Route::view()`)
+- [HTTP Error Pages](references/templates/errors.md) — `errors` (401, 402, 403, 404, 419, 429, 500, 503 + `layout` in `resources/views/errors/`)
 
 ---
 
