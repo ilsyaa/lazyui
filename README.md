@@ -22,6 +22,7 @@ Repository Where you can contribute https://github.com/velixsid/lazyui-laravel
 ## License
 Lazy UI is open-sourced software licensed under the MIT license.
 
-## Credits 
+## Credits
+- [Velixs](https://velixs.com)
 - [Ilsyaa](https://github.com/ilsyaa)
 - [KodingIn](https://github.com/kodinginn)
