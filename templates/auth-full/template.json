@@ -1,0 +1,14 @@
+{
+    "name": "auth-full",
+    "label": "Auth (Full Screen)",
+    "description": "Centered full-screen authentication Blade views (login, register, forgot password, reset password, verify email, confirm password, two-factor challenge) with ambient monochrome glow and direct view routes.",
+    "requires": [
+        "alert",
+        "button",
+        "checkbox",
+        "form",
+        "input",
+        "otp-input",
+        "toast"
+    ]
+}

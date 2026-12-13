@@ -1,0 +1,94 @@
+@extends('{{ viewPrefix }}.layout')
+
+@section('title', 'Two-factor challenge')
+@section('heading', 'Two-factor authentication')
+@section('subheading', 'Enter the 6-digit code from your authenticator app')
+
+@section('content')
+    <div data-lazy-2fa>
+        <x-lazy::form action="#" method="POST" spacing="md">
+            <div data-lazy-2fa-otp class="flex justify-center">
+                <x-lazy::otp-input
+                    name="code"
+                    separator-at="3"
+                />
+            </div>
+
+            <div data-lazy-2fa-recovery hidden>
+                <x-lazy::input
+                    name="recovery_code"
+                    placeholder="Recovery code (xxxxx-xxxxx)"
+                    autocomplete="one-time-code"
+                    disabled
+                >
+                    <x-slot:icon>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="11" width="16" height="10" rx="2" />
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                    </x-slot:icon>
+                </x-lazy::input>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <x-lazy::button type="submit" shape="pill" class="w-full">
+                    Verify &amp; continue
+                </x-lazy::button>
+
+                <div class="flex items-center justify-between text-xs text-muted">
+                    <button
+                        type="button"
+                        data-lazy-2fa-toggle
+                        class="cursor-pointer text-secondary underline underline-offset-4 transition-colors hover:text-primary"
+                    >
+                        <span data-lazy-2fa-label-recovery>Use a recovery code</span>
+                        <span data-lazy-2fa-label-otp hidden>Use an authentication code</span>
+                    </button>
+
+                    <a
+                        href="{{ route('{{ routePrefix }}.login') }}"
+                        wire:navigate
+                        class="text-secondary underline underline-offset-4 transition-colors hover:text-primary"
+                    >
+                        Back to login
+                    </a>
+                </div>
+            </div>
+        </x-lazy::form>
+    </div>
+
+    <script data-navigate-once>
+        if (!window.__lazy2faBound) {
+            window.__lazy2faBound = true;
+            document.addEventListener('click', (event) => {
+                const toggle = event.target.closest('[data-lazy-2fa-toggle]');
+                if (!toggle) {
+                    return;
+                }
+
+                const root = toggle.closest('[data-lazy-2fa]');
+                if (!root) {
+                    return;
+                }
+
+                const otpWrap = root.querySelector('[data-lazy-2fa-otp]');
+                const recoveryWrap = root.querySelector('[data-lazy-2fa-recovery]');
+                const labelRecovery = root.querySelector('[data-lazy-2fa-label-recovery]');
+                const labelOtp = root.querySelector('[data-lazy-2fa-label-otp]');
+                const showRecovery = recoveryWrap.hidden;
+
+                otpWrap.hidden = showRecovery;
+                recoveryWrap.hidden = !showRecovery;
+                labelRecovery.hidden = showRecovery;
+                labelOtp.hidden = !showRecovery;
+
+                otpWrap.querySelectorAll('input').forEach((input) => {
+                    input.disabled = showRecovery;
+                });
+                recoveryWrap.querySelectorAll('input').forEach((input) => {
+                    input.disabled = !showRecovery;
+                });
+            });
+        }
+    </script>
+@endsection

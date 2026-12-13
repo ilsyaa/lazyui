@@ -5,24 +5,23 @@
 @section('subheading', 'Enter the 6-digit code from your authenticator app')
 
 @section('content')
-    <div x-data="{ recovery: false }">
+    <div data-lazy-2fa>
         <x-lazy::form action="#" method="POST" spacing="md">
-            <div x-show="!recovery">
+            <div data-lazy-2fa-otp>
                 <x-lazy::otp-input
                     name="code"
                     label="Authentication code"
                     separator-at="3"
-                    x-bind:disabled="recovery"
                 />
             </div>
 
-            <div x-show="recovery" x-cloak>
+            <div data-lazy-2fa-recovery hidden>
                 <x-lazy::input
                     name="recovery_code"
                     label="Recovery code"
                     placeholder="xxxxx-xxxxx"
                     autocomplete="one-time-code"
-                    x-bind:disabled="!recovery"
+                    disabled
                 >
                     <x-slot:icon>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -41,11 +40,11 @@
                 <div class="flex items-center justify-between text-xs text-muted">
                     <button
                         type="button"
-                        @click="recovery = !recovery"
+                        data-lazy-2fa-toggle
                         class="cursor-pointer text-secondary underline underline-offset-4 transition-colors hover:text-primary"
                     >
-                        <span x-show="!recovery">Use a recovery code</span>
-                        <span x-show="recovery" x-cloak>Use an authentication code</span>
+                        <span data-lazy-2fa-label-recovery>Use a recovery code</span>
+                        <span data-lazy-2fa-label-otp hidden>Use an authentication code</span>
                     </button>
 
                     <a
@@ -59,4 +58,39 @@
             </div>
         </x-lazy::form>
     </div>
+
+    <script data-navigate-once>
+        if (!window.__lazy2faBound) {
+            window.__lazy2faBound = true;
+            document.addEventListener('click', (event) => {
+                const toggle = event.target.closest('[data-lazy-2fa-toggle]');
+                if (!toggle) {
+                    return;
+                }
+
+                const root = toggle.closest('[data-lazy-2fa]');
+                if (!root) {
+                    return;
+                }
+
+                const otpWrap = root.querySelector('[data-lazy-2fa-otp]');
+                const recoveryWrap = root.querySelector('[data-lazy-2fa-recovery]');
+                const labelRecovery = root.querySelector('[data-lazy-2fa-label-recovery]');
+                const labelOtp = root.querySelector('[data-lazy-2fa-label-otp]');
+                const showRecovery = recoveryWrap.hidden;
+
+                otpWrap.hidden = showRecovery;
+                recoveryWrap.hidden = !showRecovery;
+                labelRecovery.hidden = showRecovery;
+                labelOtp.hidden = !showRecovery;
+
+                otpWrap.querySelectorAll('input').forEach((input) => {
+                    input.disabled = showRecovery;
+                });
+                recoveryWrap.querySelectorAll('input').forEach((input) => {
+                    input.disabled = !showRecovery;
+                });
+            });
+        }
+    </script>
 @endsection

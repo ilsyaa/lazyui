@@ -1,0 +1,90 @@
+@extends('{{ viewPrefix }}.layout')
+
+@section('title', 'Create account')
+@section('heading', 'Create your account')
+@section('subheading')
+    Already have an account?
+    <a
+        href="{{ route('{{ routePrefix }}.login') }}"
+        wire:navigate
+        class="font-medium text-primary underline-offset-4 transition-colors hover:underline"
+    >
+        Sign in
+    </a>
+@endsection
+
+@section('content')
+    <x-lazy::form action="#" method="POST" spacing="md">
+        <x-lazy::input
+            name="name"
+            placeholder="Full name"
+            autocomplete="name"
+            required
+        >
+            <x-slot:icon>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                </svg>
+            </x-slot:icon>
+        </x-lazy::input>
+
+        <x-lazy::input
+            name="email"
+            type="email"
+            placeholder="Your email"
+            autocomplete="email"
+            required
+        >
+            <x-slot:icon>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2.5" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+            </x-slot:icon>
+        </x-lazy::input>
+
+        <x-lazy::input
+            name="password"
+            type="password"
+            placeholder="Create a password"
+            autocomplete="new-password"
+            revealable
+            required
+        >
+            <x-slot:icon>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="7.5" cy="15.5" r="5.5" />
+                    <path d="m21 2-9.6 9.6M15.5 7.5 19 11" />
+                </svg>
+            </x-slot:icon>
+        </x-lazy::input>
+
+        <x-lazy::input
+            name="password_confirmation"
+            type="password"
+            placeholder="Confirm password"
+            autocomplete="new-password"
+            revealable
+            required
+        >
+            <x-slot:icon>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+            </x-slot:icon>
+        </x-lazy::input>
+
+        <x-lazy::button type="submit" shape="pill" class="w-full">
+            Create account
+        </x-lazy::button>
+    </x-lazy::form>
+@endsection
+
+@section('footer')
+    You acknowledge that you read, and agree, to our
+    <a href="#" class="text-secondary underline underline-offset-4 hover:text-primary">Terms of Service</a>
+    and our
+    <a href="#" class="text-secondary underline underline-offset-4 hover:text-primary">Privacy Policy</a>.
+@endsection
