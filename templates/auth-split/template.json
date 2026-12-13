@@ -1,0 +1,14 @@
+{
+    "name": "auth-split",
+    "label": "Auth (Split Screen)",
+    "description": "Monochrome split-screen authentication Blade views (login, register, forgot password, reset password, verify email, confirm password, two-factor challenge) with direct view routes.",
+    "requires": [
+        "alert",
+        "button",
+        "checkbox",
+        "form",
+        "input",
+        "otp-input",
+        "toast"
+    ]
+}

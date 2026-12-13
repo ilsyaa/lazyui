@@ -76,6 +76,7 @@ class TemplateCommand extends Command
 
         return match ($templateKey) {
             'crud', 'crud-single' => $this->generateCrud($meta, $templateKey),
+            'auth-split', 'auth-card', 'auth-full' => $this->generateAuth($meta, $templateKey),
             default => $this->unsupportedTemplate($templateKey),
         };
     }
@@ -222,6 +223,118 @@ class TemplateCommand extends Command
         $this->newLine();
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    protected function generateAuth(array $meta, string $templateKey): int
+    {
+        $rawResource = trim((string) ($this->option('resource') ?? ''));
+        if ($rawResource === '' && $this->input->isInteractive()) {
+            $rawResource = text(
+                label: 'Auth folder / route prefix (e.g. auth)',
+                default: 'auth',
+                required: true,
+                validate: fn (string $value): ?string => Str::slug($value) === ''
+                    ? 'Folder / route prefix must contain alphanumeric characters.'
+                    : null,
+            );
+        }
+
+        $resource = Str::slug($rawResource !== '' ? $rawResource : 'auth');
+        $panel = $this->resolvePanel();
+
+        $this->checkRequiredComponents($meta, []);
+
+        $viewPrefix = $panel !== '' ? "{$panel}.{$resource}" : $resource;
+        $routePrefix = $panel !== '' ? "{$panel}.{$resource}" : $resource;
+
+        $replacements = [
+            'resource' => $resource,
+            'viewPrefix' => $viewPrefix,
+            'routePrefix' => $routePrefix,
+        ];
+
+        $templateDir = (string) $meta['_dir'];
+        $viewsDir = $panel !== ''
+            ? resource_path("views/{$panel}/{$resource}")
+            : resource_path("views/{$resource}");
+
+        $createdFiles = [];
+        $viewStubDir = "{$templateDir}/views";
+        foreach (File::files($viewStubDir) as $stubFile) {
+            $targetName = Str::beforeLast($stubFile->getFilename(), '.stub');
+            $targetFile = "{$viewsDir}/{$targetName}";
+            if ($this->writeFromStub($stubFile->getPathname(), $targetFile, $replacements)) {
+                $createdFiles[] = Str::after($targetFile, base_path().DIRECTORY_SEPARATOR);
+            }
+        }
+
+        $routeResult = $this->appendAuthRoutes($resource, $panel, $templateKey, $viewPrefix, $routePrefix);
+        if ($routeResult !== null) {
+            $createdFiles[] = $routeResult;
+        }
+
+        $this->newLine();
+        if ($createdFiles !== []) {
+            $this->components->success("Template '{$templateKey}' generated for '{$resource}'.");
+            $this->components->bulletList($createdFiles);
+        } else {
+            $this->components->info('No files were written.');
+        }
+
+        $url = $panel !== '' ? "/{$panel}/{$resource}/login" : "/{$resource}/login";
+        $this->components->info("Visit {$url} to preview your authentication views.");
+        $this->newLine();
+
+        return self::SUCCESS;
+    }
+
+    protected function appendAuthRoutes(
+        string $resource,
+        string $panel,
+        string $templateKey,
+        string $viewPrefix,
+        string $routePrefix,
+    ): ?string {
+        $routeFile = $panel !== '' && File::exists(base_path("routes/{$panel}.php"))
+            ? base_path("routes/{$panel}.php")
+            : base_path('routes/web.php');
+
+        if (! File::exists($routeFile)) {
+            return null;
+        }
+
+        $relativeRoute = Str::after($routeFile, base_path().DIRECTORY_SEPARATOR);
+        $existing = File::get($routeFile);
+        $marker = "// LazyUI Template ({$templateKey}): {$viewPrefix}";
+
+        if (str_contains($existing, $marker)) {
+            $this->components->info("Routes for '{$routePrefix}' already exist in {$relativeRoute}.");
+
+            return null;
+        }
+
+        $prefix = $panel !== '' ? "{$panel}/{$resource}" : $resource;
+
+        $block = <<<PHP
+
+{$marker}
+Route::prefix('{$prefix}')->name('{$routePrefix}.')->group(function () {
+    Route::view('login', '{$viewPrefix}.login')->name('login');
+    Route::view('register', '{$viewPrefix}.register')->name('register');
+    Route::view('forgot-password', '{$viewPrefix}.forgot-password')->name('password.request');
+    Route::view('reset-password/{token}', '{$viewPrefix}.reset-password')->name('password.reset');
+    Route::view('verify-email', '{$viewPrefix}.verify-email')->name('verification.notice');
+    Route::view('confirm-password', '{$viewPrefix}.confirm-password')->name('password.confirm');
+    Route::view('two-factor-challenge', '{$viewPrefix}.two-factor-challenge')->name('two-factor.login');
+});
+PHP;
+
+        File::append($routeFile, "\n".ltrim($block, "\n")."\n");
+
+        return "{$relativeRoute} (routes appended)";
     }
 
     protected function resolveResource(): ?string

@@ -1,0 +1,38 @@
+@extends('{{ viewPrefix }}.layout')
+
+@section('title', 'Verify email')
+@section('heading', 'Verify your email')
+@section('subheading', 'We sent a verification link to your email address. Click the link inside to activate your account.')
+
+@section('content')
+    <div class="space-y-4">
+        @if (session('status') === 'verification-link-sent')
+            <div class="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-xs text-success">
+                A new verification link has been sent to your email address.
+            </div>
+        @endif
+
+        <x-lazy::form action="#" method="POST" spacing="md">
+            <x-lazy::button type="submit" class="w-full">
+                Resend verification email
+            </x-lazy::button>
+        </x-lazy::form>
+
+        <x-lazy::form action="#" method="POST">
+            <x-lazy::button type="submit" variant="ghost" class="w-full">
+                Log out
+            </x-lazy::button>
+        </x-lazy::form>
+
+        <p class="text-center text-xs text-muted">
+            Wrong account?
+            <a
+                href="{{ route('{{ routePrefix }}.login') }}"
+                wire:navigate
+                class="text-secondary underline underline-offset-4 transition-colors hover:text-primary"
+            >
+                Back to login
+            </a>
+        </p>
+    </div>
+@endsection

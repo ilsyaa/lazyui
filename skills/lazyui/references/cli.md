@@ -98,13 +98,19 @@ php artisan lazy:template crud-single \
     --panel=admin \
     --force \
     --no-interaction
+
+# Non-interactive Auth Split-Screen (pure Blade views + Route::view(), no controller)
+php artisan lazy:template auth-split \
+    --resource=auth \
+    --force \
+    --no-interaction
 ```
 
 ### Arguments & Options
 
 | Argument / Option | Description |
 | :--- | :--- |
-| `template` | Template folder name inside `packages/lazyui/templates/` (`crud` or `crud-single`). |
+| `template` | Template folder name inside `packages/lazyui/templates/` (`crud`, `crud-single`, or `auth-split`). |
 | `--resource=` | Plural resource slug / URL segment (e.g. `products`, `users`, `invoices`). |
 | `--model=` | Eloquent model name or FQN (e.g. `Product` or `App\Models\Product`). Defaults to singular StudlyCase of `--resource`. |
 | `--panel=` | Optional preset panel slug (e.g. `admin`). Auto-targets `App\Http\Controllers\Admin`, `resources/views/admin/{resource}`, layout `admin.layouts.app`, and `routes/admin.php`. |
@@ -129,6 +135,7 @@ When the model or table does not exist yet, it falls back cleanly to starter fie
 
 - [`crud`](templates/crud.md) — Multi-page CRUD (`index`, `create`, `show`, `edit`, `_form`) with `wire:navigate`.
 - [`crud-single`](templates/crud-single.md) — Single-page CRUD with slide-over Sheets and JSON `show`/`edit` endpoints.
+- [`auth-split`](templates/auth-split.md) — Split-screen authentication Blade views (`login`, `register`, `forgot-password`, `reset-password`) with `Route::view()` routes.
 
 ---
 

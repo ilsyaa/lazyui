@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="color-scheme" content="light dark">
+
+    <title>@yield('title', 'Authentication') — {{ config('app.name', 'Laravel') }}</title>
+
+    <script src="{{ asset('lazy/theme.js') }}" data-navigate-once></script>
+
+    @vite(['resources/css/lazy/app.css', 'resources/js/lazy/app.js'])
+    @stack('styles')
+</head>
+<body class="min-h-dvh bg-canvas font-sans text-primary antialiased selection:bg-accent selection:text-accent-foreground">
+    <div class="relative grid min-h-dvh grid-cols-1 lg:grid-cols-2">
+        {{-- Quick Theme Toggle --}}
+        <button
+            type="button"
+            onclick="window.LazySettings?.setTheme('toggle')"
+            aria-label="Toggle theme"
+            title="Toggle light / dark theme (Ctrl + D)"
+            class="fixed top-4 right-4 z-20 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-primary"
+        >
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 4v16" />
+            </svg>
+        </button>
+
+        {{-- Left Column: Form --}}
+        <main class="flex min-h-dvh flex-col items-center justify-center px-6 py-12 sm:px-10">
+            <div class="w-full max-w-xs space-y-6">
+                {{-- Brand Mark --}}
+                <div class="flex flex-col items-center text-center">
+                    <a
+                        href="{{ url('/') }}"
+                        aria-label="{{ config('app.name', 'Laravel') }}"
+                        class="inline-flex size-10 items-center justify-center text-primary transition-opacity hover:opacity-80"
+                    >
+                        <svg class="size-9" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                            <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="3" />
+                            <path d="M9.5 24.5 26.5 11.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                        </svg>
+                    </a>
+
+                    @hasSection('heading')
+                        <h1 class="mt-5 text-lg font-medium tracking-tight text-primary">@yield('heading')</h1>
+                    @endif
+
+                    @hasSection('subheading')
+                        <p class="mt-1 text-xs leading-relaxed text-secondary">@yield('subheading')</p>
+                    @endif
+                </div>
+
+                @yield('content')
+            </div>
+        </main>
+
+        {{-- Right Column: Animated Bayer-Dithered Pixel Space Canvas --}}
+        <aside
+            aria-hidden="true"
+            class="relative hidden overflow-hidden border-l border-subtle/50 bg-sidebar/40 dark:bg-[#09090b] lg:block"
+        >
+            @persist('auth-split-art')
+                <canvas
+                    data-lazy-auth-pixels
+                    class="absolute inset-0 block h-full w-full select-none"
+                ></canvas>
+            @endpersist
+        </aside>
+    </div>
+
+    <x-lazy::toast />
+    @livewireScripts
+    <script data-navigate-once>
+        (() => {
+            const BAYER_4X4 = [
+                [0, 8, 2, 10],
+                [12, 4, 14, 6],
+                [3, 11, 1, 9],
+                [15, 7, 13, 5],
+            ];
+
+            function initAuthPixelCanvas() {
+                const canvas = document.querySelector('[data-lazy-auth-pixels]');
+                if (!canvas || canvas.dataset.initialized === '1') {
+                    return;
+                }
+                canvas.dataset.initialized = '1';
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    return;
+                }
+
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const cell = 3;
+                let width = 0;
+                let height = 0;
+                let cols = 0;
+                let rows = 0;
+                let rafId = 0;
+                let pointerX = 0;
+                let pointerY = 0;
+                let targetX = 0;
+                let targetY = 0;
+
+                const stars = Array.from({ length: 28 }, () => ({
+                    nx: Math.random(),
+                    ny: Math.random(),
+                    phase: Math.random() * Math.PI * 2,
+                    flare: Math.random() < 0.2,
+                    size: Math.random() < 0.18 ? 2 : 1,
+                }));
+
+                const meteors = Array.from({ length: 5 }, (_, i) => ({
+                    startX: ((i * 31 + 22) % 85) / 100 + 0.15,
+                    startY: ((i * 19 + 5) % 45) / 100,
+                    speed: 0.28 + (i % 3) * 0.08,
+                    period: 5.5 + i * 1.7,
+                    offset: i * 1.9,
+                    tail: 8 + (i % 3) * 2,
+                }));
+
+                const resize = () => {
+                    const rect = canvas.getBoundingClientRect();
+                    if (rect.width < 10 || rect.height < 10) {
+                        return;
+                    }
+                    width = Math.floor(rect.width);
+                    height = Math.floor(rect.height);
+                    canvas.width = width;
+                    canvas.height = height;
+                    cols = Math.ceil(width / cell);
+                    rows = Math.ceil(height / cell);
+                };
+
+                const ro = new ResizeObserver(resize);
+                ro.observe(canvas);
+                resize();
+
+                const onPointerMove = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    if (!rect.width || !rect.height) {
+                        return;
+                    }
+                    targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+                    targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 14;
+                };
+                window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+                const cleanup = () => {
+                    cancelAnimationFrame(rafId);
+                    ro.disconnect();
+                    window.removeEventListener('pointermove', onPointerMove);
+                    document.removeEventListener('livewire:navigated', onNavigated);
+                };
+
+                const onNavigated = () => {
+                    if (!canvas.isConnected) {
+                        cleanup();
+                        return;
+                    }
+                    resize();
+                };
+
+                const render = (now) => {
+                    if (!canvas.isConnected) {
+                        cleanup();
+                        return;
+                    }
+                    const t = now * 0.001;
+                    pointerX += (targetX - pointerX) * 0.05;
+                    pointerY += (targetY - pointerY) * 0.05;
+
+                    const isDark =
+                        document.documentElement.getAttribute('theme-mode') === 'dark' ||
+                        document.documentElement.classList.contains('dark');
+                    const rgb = isDark ? '244, 244, 245' : '24, 24, 27';
+
+                    ctx.clearRect(0, 0, width, height);
+
+                    const cx = cols * 0.64 + pointerX * 0.35;
+                    const cy = rows * 0.66 + pointerY * 0.35;
+                    const radius = Math.min(cols, rows) * 0.14;
+                    const tilt = -0.38;
+                    const cosT = Math.cos(tilt);
+                    const sinT = Math.sin(tilt);
+
+                    // 1. Subtle Bayer-dithered nebula clouds
+                    const neb1X = cols * 0.58 + Math.sin(t * 0.18) * cols * 0.06;
+                    const neb1Y = rows * 0.34 + Math.cos(t * 0.14) * rows * 0.05;
+                    const neb2X = cols * 0.32 + Math.cos(t * 0.15) * cols * 0.05;
+                    const neb2Y = rows * 0.68 + Math.sin(t * 0.2) * rows * 0.04;
+
+                    ctx.fillStyle = `rgba(${rgb}, 0.13)`;
+                    for (let gy = 0; gy < rows; gy += 2) {
+                        for (let gx = 0; gx < cols; gx += 2) {
+                            const d1 = Math.hypot(gx - neb1X, (gy - neb1Y) * 1.1) / (cols * 0.36);
+                            const d2 = Math.hypot(gx - neb2X, (gy - neb2Y) * 1.2) / (cols * 0.32);
+                            const intensity = Math.max(0, 1 - d1) * 0.55 + Math.max(0, 1 - d2) * 0.42;
+                            if (intensity > 0.05) {
+                                const threshold = (BAYER_4X4[(gy >> 1) & 3][(gx >> 1) & 3] + 0.5) / 16;
+                                if (intensity > threshold) {
+                                    ctx.fillRect(gx * cell, gy * cell, cell - 0.5, cell - 0.5);
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Static twinkling pixel stars & cross flares
+                    for (const star of stars) {
+                        const sx = Math.floor(star.nx * cols);
+                        const sy = Math.floor(star.ny * rows);
+                        const twinkle = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.0 + star.phase));
+
+                        ctx.fillStyle = `rgba(${rgb}, ${(twinkle * 0.72).toFixed(2)})`;
+                        ctx.fillRect(sx * cell, sy * cell, cell * star.size, cell * star.size);
+
+                        if (star.flare && twinkle > 0.58) {
+                            const arm = Math.round(2 + twinkle * 2);
+                            ctx.fillStyle = `rgba(${rgb}, ${(twinkle * 0.26).toFixed(2)})`;
+                            for (let k = -arm; k <= arm; k++) {
+                                if (k === 0) {
+                                    continue;
+                                }
+                                ctx.fillRect((sx + k) * cell, sy * cell, cell, cell);
+                                ctx.fillRect(sx * cell, (sy + k) * cell, cell, cell);
+                            }
+                        }
+                    }
+
+                    // 2b. Diagonal falling pixel shooting stars
+                    for (const meteor of meteors) {
+                        const localT = (t + meteor.offset) % meteor.period;
+                        const activeDuration = 1.6;
+                        if (localT > activeDuration) {
+                            continue;
+                        }
+
+                        const progress = localT / activeDuration;
+                        const headX = Math.floor((meteor.startX - progress * meteor.speed * 1.4) * cols);
+                        const headY = Math.floor((meteor.startY + progress * meteor.speed * 1.1) * rows);
+                        const envelope = Math.sin(progress * Math.PI);
+
+                        for (let s = 0; s < meteor.tail; s++) {
+                            const tx = headX + s;
+                            const ty = headY - Math.round(s * 0.78);
+                            if (tx < 0 || tx >= cols || ty < 0 || ty >= rows) {
+                                continue;
+                            }
+                            const fade = (1 - s / meteor.tail) * envelope;
+                            const alpha = (s === 0 ? 0.92 : 0.65) * fade;
+                            if (alpha > 0.04) {
+                                ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+                                ctx.fillRect(tx * cell, ty * cell, cell, cell);
+                            }
+                        }
+                    }
+
+                    // 3. Bayer-dithered 3D Ringed Planet
+                    const minX = Math.max(0, Math.floor(cx - radius * 2.4));
+                    const maxX = Math.min(cols - 1, Math.ceil(cx + radius * 2.4));
+                    const minY = Math.max(0, Math.floor(cy - radius * 1.4));
+                    const maxY = Math.min(rows - 1, Math.ceil(cy + radius * 1.4));
+
+                    for (let gy = minY; gy <= maxY; gy++) {
+                        for (let gx = minX; gx <= maxX; gx++) {
+                            const dx = gx - cx;
+                            const dy = gy - cy;
+                            const dist2 = dx * dx + dy * dy;
+                            const inSphere = dist2 <= radius * radius;
+
+                            // Rotated ring coordinates
+                            const rx = dx * cosT - dy * sinT;
+                            const ry = (dx * sinT + dy * cosT) * 3.1;
+                            const ringDist = Math.hypot(rx, ry);
+                            const inRing = ringDist >= radius * 1.32 && ringDist <= radius * 2.18;
+                            const ringFront = ry > 0;
+
+                            let shade = 0;
+
+                            if (inSphere && (!inRing || !ringFront)) {
+                                const nx = dx / radius;
+                                const ny = dy / radius;
+                                const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+                                const light = Math.max(0, -nx * 0.55 - ny * 0.58 + nz * 0.6);
+                                shade = 0.1 + light * 0.9;
+                            } else if (inRing && (!inSphere || ringFront)) {
+                                const band = Math.sin((ringDist / radius) * 18 + t * 0.9) * 0.15;
+                                const edgeFade = 1 - Math.abs((ringDist - radius * 1.75) / (radius * 0.45));
+                                shade = Math.max(0, edgeFade * 0.68 + band);
+                            }
+
+                            if (shade > 0.04) {
+                                const threshold = (BAYER_4X4[gy & 3][gx & 3] + 0.5) / 16;
+                                if (shade > threshold) {
+                                    const alpha = Math.min(0.95, 0.25 + shade * 0.72);
+                                    ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+                                    ctx.fillRect(gx * cell, gy * cell, cell - 0.5, cell - 0.5);
+                                }
+                            }
+                        }
+                    }
+
+                    if (!reducedMotion) {
+                        rafId = requestAnimationFrame(render);
+                    }
+                };
+
+                if (reducedMotion) {
+                    render(0);
+                } else {
+                    rafId = requestAnimationFrame(render);
+                }
+
+                document.addEventListener('livewire:navigated', onNavigated);
+            }
+
+            document.addEventListener('DOMContentLoaded', initAuthPixelCanvas);
+            document.addEventListener('livewire:navigated', initAuthPixelCanvas);
+        })();
+    </script>
+    @stack('scripts')
+</body>
+</html>
