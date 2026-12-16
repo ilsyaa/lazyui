@@ -129,6 +129,7 @@ Enable `multiple` to turn the input into a tag/chip autocomplete. Users can pick
 | `clearable` | `bool` | `false` | Show the clear button (`×`). |
 | `src` | `string\|null` | `null` | JSON endpoint URL (`GET ?q=...`) for remote suggestions. |
 | `maxRender` | `int` | `80` | Maximum number of option DOM elements rendered at once. |
+| `loadingText` | `string` | `'Loading options...'` | Text displayed inside the dropdown body while remote suggestions are loading. |
 | `emptyText` | `string` | `'No suggestions found'` | Text displayed when no matching suggestions are found. |
 | `invalid` | `bool` | `false` | Force the error state. |
 | `disabled` | `bool` | `false` | Disable the input. |

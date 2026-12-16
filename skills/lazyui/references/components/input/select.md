@@ -118,6 +118,8 @@ Supports `image` (image URL / `.svg`), `icon` (inline `<svg>`), and `description
 | `maxTags` | `int` | `3` | Maximum visible chips before collapsing into `+N more`. |
 | `clearable` | `bool` | `false` | Show a clear (`×`) button for the selection. |
 | `src` | `string\|null` | `null` | JSON endpoint URL for async/remote search (`?q=...`). |
+| `loadingText` | `string` | `'Loading options...'` | Text displayed inside the dropdown body while remote options are loading. |
+| `emptyText` | `string` | `'No results found'` | Text displayed when no matching options are found. |
 | `maxRender` | `int` | `100` | Maximum number of option DOM nodes rendered at once for large datasets. |
 | `invalid` | `bool` | `false` | Force error state appearance. |
 | `disabled` | `bool` | `false` | Disable the select. |

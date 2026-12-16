@@ -23,6 +23,7 @@
     'clearable' => false,
     'src' => null,
     'maxRender' => 80,
+    'loadingText' => 'Loading options...',
     'emptyText' => 'No suggestions found',
     'invalid' => false,
     'disabled' => false,
@@ -345,6 +346,13 @@
             @if ($hasSlotOptions)
                 {{ $slot }}
             @endif
+        </div>
+
+        <div data-lazy-autocomplete-loading-state class="hidden flex-col items-center justify-center gap-2 px-3 py-5 text-center text-xs text-muted">
+            <svg class="size-4 animate-spin text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9" />
+            </svg>
+            <span>{{ $loadingText }}</span>
         </div>
 
         <div data-lazy-autocomplete-empty class="hidden px-3 py-5 text-center text-xs text-muted">

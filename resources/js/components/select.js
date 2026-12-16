@@ -113,7 +113,9 @@ class SelectComponent extends LazyBaseComponent {
         this.display = element.querySelector('[data-lazy-select-display]');
         this.inputsContainer = element.querySelector('[data-lazy-select-inputs]');
         this.searchInput = element.querySelector('[data-lazy-select-search]');
+        this.searchClearBtn = element.querySelector('[data-lazy-select-search-clear]');
         this.loadingIcon = element.querySelector('[data-lazy-select-loading]');
+        this.loadingState = element.querySelector('[data-lazy-select-loading-state]');
         this.emptyState = element.querySelector('[data-lazy-select-empty]');
         this.limitNotice = element.querySelector('[data-lazy-select-limit]');
         this.clearBtn = element.querySelector('[data-lazy-select-clear]');
@@ -269,6 +271,12 @@ class SelectComponent extends LazyBaseComponent {
     filterOptions(rawQuery = '') {
         const query = rawQuery.trim().toLowerCase();
 
+        if (this.searchClearBtn) {
+            const hasQuery = rawQuery.length > 0;
+            this.searchClearBtn.classList.toggle('hidden', !hasQuery);
+            this.searchClearBtn.classList.toggle('inline-flex', hasQuery);
+        }
+
         this.emit('lazy-select-search', { query: rawQuery });
 
         if (this.src) {
@@ -309,18 +317,39 @@ class SelectComponent extends LazyBaseComponent {
         requestAnimationFrame(() => LazyUI.scrollbar?.refresh(this.list));
     }
 
-    fetchRemoteOptions(query) {
+    setLoadingState(loading) {
+        this.loadingIcon?.classList.toggle('hidden', !loading);
+
+        if (!this.loadingState) return;
+
+        if (loading) {
+            const hasOptions = Boolean(this.list?.querySelector('[data-lazy-select-option]'));
+            if (!hasOptions) {
+                this.loadingState.classList.remove('hidden');
+                this.loadingState.classList.add('flex');
+                this.emptyState?.classList.add('hidden');
+                this.limitNotice?.classList.add('hidden');
+                this.positionPanel();
+            }
+        } else {
+            this.loadingState.classList.add('hidden');
+            this.loadingState.classList.remove('flex');
+        }
+    }
+
+    fetchRemoteOptions(query, immediate = false) {
         clearTimeout(this.searchTimer);
-        this.searchTimer = setTimeout(async () => {
-            this.abortController?.abort();
-            this.abortController = new AbortController();
+        this.abortController?.abort();
+        const controller = new AbortController();
+        this.abortController = controller;
 
-            this.loadingIcon?.classList.remove('hidden');
+        this.setLoadingState(true);
 
+        const run = async () => {
             try {
                 const separator = this.src.includes('?') ? '&' : '?';
                 const res = await fetch(`${this.src}${separator}q=${encodeURIComponent(query)}`, {
-                    signal: this.abortController.signal,
+                    signal: controller.signal,
                     headers: { Accept: 'application/json' },
                 });
 
@@ -337,15 +366,27 @@ class SelectComponent extends LazyBaseComponent {
                     disabled: Boolean(item.disabled),
                 }));
 
+                this.setLoadingState(false);
                 this.renderDataOptions(normalized, normalized.length);
+                this.positionPanel();
             } catch (err) {
                 if (err?.name !== 'AbortError') {
+                    this.setLoadingState(false);
                     this.renderDataOptions([], 0);
+                    this.positionPanel();
                 }
             } finally {
-                this.loadingIcon?.classList.add('hidden');
+                if (this.abortController === controller) {
+                    this.setLoadingState(false);
+                }
             }
-        }, 250);
+        };
+
+        if (immediate) {
+            run();
+        } else {
+            this.searchTimer = setTimeout(run, 250);
+        }
     }
 
     syncSlotOptionStates() {
@@ -571,9 +612,13 @@ class SelectComponent extends LazyBaseComponent {
         if (this.searchInput) {
             this.searchInput.value = '';
         }
+        if (this.searchClearBtn) {
+            this.searchClearBtn.classList.add('hidden');
+            this.searchClearBtn.classList.remove('inline-flex');
+        }
 
         if (this.src && !this.isRendered) {
-            this.fetchRemoteOptions('');
+            this.fetchRemoteOptions('', true);
         } else if (this.dataOptions) {
             this.renderDataOptions(this.dataOptions, this.dataOptions.length);
         } else {
@@ -774,6 +819,18 @@ LazyUI.on('input', '[data-lazy-select-search]', (input) => {
     const root = input.closest('[data-lazy-select]');
     if (!root) return;
     SelectComponent.getOrCreateInstance(root).filterOptions(input.value);
+});
+
+LazyUI.on('click', '[data-lazy-select-search-clear]', (btn, event) => {
+    event.stopPropagation();
+    const root = btn.closest('[data-lazy-select]');
+    if (!root) return;
+    const instance = SelectComponent.getOrCreateInstance(root);
+    if (instance.searchInput) {
+        instance.searchInput.value = '';
+        instance.searchInput.focus({ preventScroll: true });
+    }
+    instance.filterOptions('');
 });
 
 // Close when clicking outside

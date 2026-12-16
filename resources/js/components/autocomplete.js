@@ -141,6 +141,7 @@ class AutocompleteComponent extends LazyBaseComponent {
         this.chipsContainer = element.querySelector('[data-lazy-autocomplete-chips]');
         this.inputsContainer = element.querySelector('[data-lazy-autocomplete-inputs]');
         this.loadingIcon = element.querySelector('[data-lazy-autocomplete-loading]');
+        this.loadingState = element.querySelector('[data-lazy-autocomplete-loading-state]');
         this.emptyState = element.querySelector('[data-lazy-autocomplete-empty]');
         this.limitNotice = element.querySelector('[data-lazy-autocomplete-limit]');
         this.clearBtn = element.querySelector('[data-lazy-autocomplete-clear]');
@@ -353,18 +354,39 @@ class AutocompleteComponent extends LazyBaseComponent {
         requestAnimationFrame(() => LazyUI.scrollbar?.refresh(this.list));
     }
 
-    fetchRemoteOptions(query) {
+    setLoadingState(loading) {
+        this.loadingIcon?.classList.toggle('hidden', !loading);
+
+        if (!this.loadingState) return;
+
+        if (loading) {
+            const hasOptions = Boolean(this.list?.querySelector('[data-lazy-autocomplete-option]'));
+            if (!hasOptions) {
+                this.loadingState.classList.remove('hidden');
+                this.loadingState.classList.add('flex');
+                this.emptyState?.classList.add('hidden');
+                this.limitNotice?.classList.add('hidden');
+                this.positionPanel();
+            }
+        } else {
+            this.loadingState.classList.add('hidden');
+            this.loadingState.classList.remove('flex');
+        }
+    }
+
+    fetchRemoteOptions(query, immediate = false) {
         clearTimeout(this.searchTimer);
-        this.searchTimer = setTimeout(async () => {
-            this.abortController?.abort();
-            this.abortController = new AbortController();
+        this.abortController?.abort();
+        const controller = new AbortController();
+        this.abortController = controller;
 
-            this.loadingIcon?.classList.remove('hidden');
+        this.setLoadingState(true);
 
+        const run = async () => {
             try {
                 const separator = this.src.includes('?') ? '&' : '?';
                 const res = await fetch(`${this.src}${separator}q=${encodeURIComponent(query)}`, {
-                    signal: this.abortController.signal,
+                    signal: controller.signal,
                     headers: { Accept: 'application/json' },
                 });
 
@@ -381,15 +403,27 @@ class AutocompleteComponent extends LazyBaseComponent {
                     disabled: Boolean(item.disabled),
                 }));
 
+                this.setLoadingState(false);
                 this.renderDataOptions(normalized, normalized.length, query);
+                this.positionPanel();
             } catch (err) {
                 if (err?.name !== 'AbortError') {
+                    this.setLoadingState(false);
                     this.renderDataOptions([], 0, query);
+                    this.positionPanel();
                 }
             } finally {
-                this.loadingIcon?.classList.add('hidden');
+                if (this.abortController === controller) {
+                    this.setLoadingState(false);
+                }
             }
-        }, 250);
+        };
+
+        if (immediate) {
+            run();
+        } else {
+            this.searchTimer = setTimeout(run, 250);
+        }
     }
 
     syncSlotOptionStates() {

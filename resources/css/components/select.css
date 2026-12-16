@@ -73,3 +73,9 @@ html[theme-style="flat"] .lazy-select-panel {
     -webkit-appearance: none;
     appearance: none;
 }
+
+.lazy-select-search-box:focus-within {
+    background-color: var(--bg-elevated);
+    border-color: color-mix(in oklab, var(--accent-primary) 45%, var(--border-strong));
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-primary) 8%, transparent);
+}

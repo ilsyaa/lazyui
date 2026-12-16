@@ -17,6 +17,8 @@
     'maxTags' => 3,
     'clearable' => false,
     'src' => null,
+    'loadingText' => 'Loading options...',
+    'emptyText' => 'No results found',
     'maxRender' => 100,
     'invalid' => false,
     'disabled' => false,
@@ -388,30 +390,44 @@
             class="lazy-select-panel lazy-surface fixed z-60 hidden overflow-hidden rounded-xl bg-card text-primary"
         >
             @if ($isSearchable)
-                <div class="flex h-10 items-center gap-2.5 border-b border-subtle/60 px-3.5">
-                    <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                    </svg>
-                    <input
-                        type="search"
-                        data-lazy-select-search
-                        placeholder="{{ $searchPlaceholder }}"
-                        autocomplete="off"
-                        class="h-full min-w-0 flex-1 bg-transparent text-sm text-primary placeholder:text-muted focus:outline-none"
-                    >
-                    <svg
-                        data-lazy-select-loading
-                        class="hidden size-4 shrink-0 animate-spin text-muted"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M12 3a9 9 0 1 0 9 9" />
-                    </svg>
+                <div class="p-1.5 pb-1">
+                    <div class="lazy-select-search-box flex h-8.5 items-center gap-2 rounded-lg border border-subtle/70 bg-elevated/60 px-2.5 transition-[border-color,background-color,box-shadow] duration-150">
+                        <svg class="size-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="m21 21-4.3-4.3" />
+                        </svg>
+                        <input
+                            type="search"
+                            data-lazy-select-search
+                            placeholder="{{ $searchPlaceholder }}"
+                            autocomplete="off"
+                            class="h-full min-w-0 flex-1 bg-transparent text-[13px] text-primary placeholder:text-muted focus:outline-none"
+                        >
+                        <button
+                            type="button"
+                            data-lazy-select-search-clear
+                            tabindex="-1"
+                            aria-label="Clear search"
+                            class="hidden size-5 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-card hover:text-primary"
+                        >
+                            <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>
+                        </button>
+                        <svg
+                            data-lazy-select-loading
+                            class="hidden size-3.5 shrink-0 animate-spin text-muted"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 3a9 9 0 1 0 9 9" />
+                        </svg>
+                    </div>
                 </div>
             @endif
 
@@ -421,8 +437,15 @@
                 @endif
             </div>
 
+            <div data-lazy-select-loading-state class="hidden flex-col items-center justify-center gap-2 px-3 py-5 text-center text-xs text-muted">
+                <svg class="size-4 animate-spin text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 3a9 9 0 1 0 9 9" />
+                </svg>
+                <span>{{ $loadingText }}</span>
+            </div>
+
             <div data-lazy-select-empty class="hidden px-3 py-5 text-center text-xs text-muted">
-                No results found
+                {{ $emptyText }}
             </div>
 
             <div data-lazy-select-limit class="hidden border-t border-subtle/60 px-3 py-1.5 text-center text-[11px] text-muted"></div>
