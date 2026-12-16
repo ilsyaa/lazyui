@@ -84,6 +84,7 @@ class DialogComponent extends LazyBaseComponent {
         dialogAnim.then(() => {
             if (token !== this.animToken) return;
             this.controls = [];
+            dialog.style.transform = '';
             this.emit('lazy-dialog-opened', { id: dialog.id });
         });
     }
@@ -92,6 +93,7 @@ class DialogComponent extends LazyBaseComponent {
         const dialog = this.element;
         if (!dialog.open) return;
 
+        LazyUI.floating?.closeIn(dialog);
         this.cancelAnimations();
         const token = this.animToken;
 
@@ -274,6 +276,10 @@ document.addEventListener(
 
         event.preventDefault();
         event.stopPropagation();
+
+        if (LazyUI.floating?.closeTop(topDialog)) {
+            return;
+        }
 
         if (topDialog.dataset.closeEscape !== 'false') {
             LazyDialog.close(topId);

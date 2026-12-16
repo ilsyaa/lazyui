@@ -77,6 +77,12 @@ class ContextMenuComponent extends LazyBaseComponent {
         this.panelAnim?.stop?.();
         this.panel.classList.remove('hidden');
         this.panel.style.visibility = 'hidden';
+        LazyUI.floating?.promote(this.panel, {
+            onClose: (imm) => this.close(imm),
+        });
+        this.panel.style.transform = 'none';
+        this.panel.style.left = '0px';
+        this.panel.style.top = '0px';
 
         const rect = this.panel.getBoundingClientRect();
         const vw = window.innerWidth;
@@ -91,8 +97,9 @@ class ContextMenuComponent extends LazyBaseComponent {
         left = Math.max(VIEWPORT_PADDING, Math.min(left, vw - rect.width - VIEWPORT_PADDING));
         top = Math.max(VIEWPORT_PADDING, Math.min(top, vh - rect.height - VIEWPORT_PADDING));
 
-        this.panel.style.left = `${left}px`;
-        this.panel.style.top = `${top}px`;
+        this.panel.style.left = `${left - rect.left}px`;
+        this.panel.style.top = `${top - rect.top}px`;
+        this.panel.style.transform = '';
         this.panel.style.transformOrigin = `${openLeft ? 'right' : 'left'} ${openUp ? 'bottom' : 'top'}`;
         this.panel.style.visibility = '';
         this.isOpen = true;
@@ -124,6 +131,7 @@ class ContextMenuComponent extends LazyBaseComponent {
 
         this.isOpen = false;
         this.closeSubmenu(true);
+        LazyUI.floating?.markClosing(this.panel);
         if (openInstance === this) {
             openInstance = null;
         }
@@ -131,6 +139,7 @@ class ContextMenuComponent extends LazyBaseComponent {
         this.panelAnim?.stop?.();
 
         if (immediate || prefersReducedMotion()) {
+            LazyUI.floating?.demote(this.panel);
             this.panel.classList.add('hidden');
             this.panel.style.opacity = '';
             this.panel.style.transform = '';
@@ -140,13 +149,15 @@ class ContextMenuComponent extends LazyBaseComponent {
                 { opacity: 0, scale: 0.96 },
                 { duration: 0.12, ease: [0.22, 1, 0.36, 1] },
             );
-            this.panelAnim.finished?.then?.(() => {
+            const done = () => {
                 if (!this.isOpen && this.panel.isConnected) {
+                    LazyUI.floating?.demote(this.panel);
                     this.panel.classList.add('hidden');
                     this.panel.style.opacity = '';
                     this.panel.style.transform = '';
                 }
-            }).catch?.(() => {});
+            };
+            (this.panelAnim.finished ?? this.panelAnim).then?.(done).catch?.(() => {});
         }
 
         this.emit('lazy-context-menu-close', {
@@ -221,6 +232,12 @@ class ContextMenuComponent extends LazyBaseComponent {
 
         subpanel.classList.remove('hidden');
         subpanel.style.visibility = 'hidden';
+        LazyUI.floating?.promote(subpanel, {
+            onClose: () => this.closeSubmenu(true),
+        });
+        subpanel.style.transform = 'none';
+        subpanel.style.left = '0px';
+        subpanel.style.top = '0px';
 
         const trigRect = trigger.getBoundingClientRect();
         const subRect = subpanel.getBoundingClientRect();
@@ -234,8 +251,9 @@ class ContextMenuComponent extends LazyBaseComponent {
         left = Math.max(VIEWPORT_PADDING, Math.min(left, vw - subRect.width - VIEWPORT_PADDING));
         top = Math.max(VIEWPORT_PADDING, Math.min(top, vh - subRect.height - VIEWPORT_PADDING));
 
-        subpanel.style.left = `${left}px`;
-        subpanel.style.top = `${top}px`;
+        subpanel.style.left = `${left - subRect.left}px`;
+        subpanel.style.top = `${top - subRect.top}px`;
+        subpanel.style.transform = '';
         subpanel.style.transformOrigin = `${flipLeft ? 'right' : 'left'} top`;
         subpanel.style.visibility = '';
 
@@ -258,6 +276,7 @@ class ContextMenuComponent extends LazyBaseComponent {
         this.subAnim?.stop?.();
 
         if (subpanel) {
+            LazyUI.floating?.demote(subpanel);
             if (immediate || prefersReducedMotion()) {
                 subpanel.classList.add('hidden');
                 subpanel.style.opacity = '';

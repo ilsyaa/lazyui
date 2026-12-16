@@ -157,6 +157,9 @@ class DropdownComponent extends LazyBaseComponent {
         this.openSubmenu = submenuEl;
         subTrigger.setAttribute('aria-expanded', 'true');
         subPanel.classList.remove('hidden');
+        LazyUI.floating?.promote(subPanel, {
+            onClose: () => this.closeSubmenu(),
+        });
         positionSubmenu(this.panel, subTrigger, subPanel, 6);
         LazyUI.scrollbar?.init(subPanel);
     }
@@ -166,6 +169,7 @@ class DropdownComponent extends LazyBaseComponent {
         const subTrigger = this.openSubmenu.querySelector('[data-lazy-dropdown-subtrigger]');
         const subPanel = this.openSubmenu.querySelector('[data-lazy-dropdown-subpanel]');
         subTrigger?.setAttribute('aria-expanded', 'false');
+        LazyUI.floating?.demote(subPanel);
         subPanel?.classList.add('hidden');
         this.openSubmenu = null;
     }
@@ -182,7 +186,13 @@ class DropdownComponent extends LazyBaseComponent {
 
         this.element.setAttribute('data-open', 'true');
         this.trigger.setAttribute('aria-expanded', 'true');
+        if (!prefersReducedMotion()) {
+            this.panel.style.opacity = '0';
+        }
         this.panel.classList.remove('hidden');
+        LazyUI.floating?.promote(this.panel, {
+            onClose: (imm) => this.close(imm, !imm),
+        });
         this.position();
 
         const scrollArea = this.panel.querySelector('[data-lazy-scroll]');
@@ -213,6 +223,7 @@ class DropdownComponent extends LazyBaseComponent {
 
         this.isOpen = false;
         if (activeDropdown === this) activeDropdown = null;
+        LazyUI.floating?.markClosing(this.panel);
 
         this.closeSubmenu();
         this.element.removeAttribute('data-open');
@@ -226,6 +237,7 @@ class DropdownComponent extends LazyBaseComponent {
         this.animControl?.stop?.();
         const finalize = () => {
             if (this.isOpen) return;
+            LazyUI.floating?.demote(this.panel);
             this.panel.classList.add('hidden');
             this.panel.style.opacity = '';
             this.panel.style.transform = '';

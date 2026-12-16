@@ -585,6 +585,12 @@ class SelectComponent extends LazyBaseComponent {
             this.panel.style.opacity = '0';
         }
         this.panel.classList.remove('hidden');
+        LazyUI.floating?.promote(this.panel, {
+            onClose: (imm) => {
+                this.close(imm);
+                if (!imm) this.trigger?.focus?.();
+            },
+        });
         this.positionPanel();
 
         LazyUI.scrollbar?.init(this.panel);
@@ -614,6 +620,7 @@ class SelectComponent extends LazyBaseComponent {
 
         this.isOpen = false;
         if (activeSelect === this) activeSelect = null;
+        LazyUI.floating?.markClosing(this.panel);
 
         this.element.removeAttribute('data-open');
         this.trigger?.setAttribute('aria-expanded', 'false');
@@ -623,6 +630,7 @@ class SelectComponent extends LazyBaseComponent {
         this.animControl?.stop?.();
         const finalize = () => {
             if (this.isOpen) return;
+            LazyUI.floating?.demote(this.panel);
             this.panel.classList.add('hidden');
             this.panel.style.opacity = '';
             this.panel.style.transform = '';

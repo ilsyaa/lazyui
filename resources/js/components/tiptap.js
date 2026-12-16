@@ -1098,6 +1098,7 @@ class TiptapComponent extends LazyBaseComponent {
         const pad = 8;
         const gap = 8;
 
+        menu.style.transform = 'none';
         menu.style.top = '0px';
         menu.style.left = '0px';
 
@@ -1123,8 +1124,9 @@ class TiptapComponent extends LazyBaseComponent {
             originY = 'bottom';
         }
 
-        menu.style.left = `${Math.round(left)}px`;
-        menu.style.top = `${Math.round(top)}px`;
+        menu.style.left = `${Math.round(left - menuRect.left)}px`;
+        menu.style.top = `${Math.round(top - menuRect.top)}px`;
+        menu.style.transform = '';
 
         const originX = name === 'search' ? 'right' : (name === 'highlight' || name === 'link' || name === 'table' ? 'center' : 'left');
         menu.style.transformOrigin = `${originY} ${originX}`;
@@ -1151,6 +1153,7 @@ class TiptapComponent extends LazyBaseComponent {
             window.removeEventListener('resize', this.repositionBound);
         }
         trigger?.setAttribute('aria-expanded', 'false');
+        LazyUI.floating?.markClosing(menu);
 
         if (name === 'search') {
             this.clearSearchHighlights();
@@ -1160,6 +1163,7 @@ class TiptapComponent extends LazyBaseComponent {
 
         const finalize = () => {
             if (this.openOverlay === name) return;
+            LazyUI.floating?.demote(menu);
             menu.hidden = true;
             menu.style.opacity = '';
             menu.style.transform = '';
@@ -1206,7 +1210,13 @@ class TiptapComponent extends LazyBaseComponent {
 
         this.overlayAnims.get(name)?.stop?.();
         this.openOverlay = name;
+        if (!prefersReducedMotion()) {
+            menu.style.opacity = '0';
+        }
         menu.hidden = false;
+        LazyUI.floating?.promote(menu, {
+            onClose: (imm) => this.closeOverlay(name, imm),
+        });
         trigger.setAttribute('aria-expanded', 'true');
         this.positionOverlay(name, trigger, menu);
         window.addEventListener('scroll', this.repositionBound, true);

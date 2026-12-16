@@ -1,6 +1,6 @@
 /* Dialog component styling (animations driven by Motion in components/dialog.js) */
 .lazy-dialog {
-    contain: layout style;
+    contain: style;
     transition: filter 0.25s ease, opacity 0.25s ease;
     box-shadow:
         0 20px 44px -12px light-dark(rgb(9 9 11 / 0.14), rgb(0 0 0 / 0.65)),

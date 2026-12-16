@@ -87,6 +87,7 @@ class SheetComponent extends LazyBaseComponent {
         this.controls = [sheetAnim, backdropAnim];
         sheetAnim.then(() => {
             this.controls = [];
+            sheet.style.transform = '';
             this.emit('lazy-sheet-opened', { id: sheet.id });
         });
     }
@@ -95,6 +96,7 @@ class SheetComponent extends LazyBaseComponent {
         const sheet = this.element;
         if (!sheet.open) return;
 
+        LazyUI.floating?.closeIn(sheet);
         this.cancelAnimations();
 
         const finalize = () => {
@@ -102,6 +104,7 @@ class SheetComponent extends LazyBaseComponent {
             if (sheet.open) {
                 sheet.close();
             }
+            sheet.style.transform = '';
             LazyUI.scrollLock.unlock(sheet);
             sheet.removeAttribute('data-level');
             sheet.removeAttribute('data-stacked-behind');
@@ -262,6 +265,10 @@ document.addEventListener(
 
         event.preventDefault();
         event.stopPropagation();
+
+        if (LazyUI.floating?.closeTop(topSheet)) {
+            return;
+        }
 
         if (topSheet.dataset.closeEscape !== 'false') {
             LazySheet.close(topId);

@@ -831,6 +831,12 @@ class DatePickerComponent extends LazyBaseComponent {
             this.panel.style.opacity = '0';
         }
         this.panel.classList.remove('hidden');
+        LazyUI.floating?.promote(this.panel, {
+            onClose: (imm) => {
+                this.close(imm);
+                if (!imm) this.trigger?.focus?.();
+            },
+        });
         this.positionPanel();
 
         window.addEventListener('scroll', this.repositionBound, true);
@@ -853,6 +859,7 @@ class DatePickerComponent extends LazyBaseComponent {
 
         this.isOpen = false;
         if (activePicker === this) activePicker = null;
+        LazyUI.floating?.markClosing(this.panel);
 
         this.element.removeAttribute('data-open');
         this.trigger?.setAttribute('aria-expanded', 'false');
@@ -862,6 +869,7 @@ class DatePickerComponent extends LazyBaseComponent {
         this.animControl?.stop?.();
         const finalize = () => {
             if (this.isOpen) return;
+            LazyUI.floating?.demote(this.panel);
             this.panel.classList.add('hidden');
             this.panel.style.opacity = '';
             this.panel.style.transform = '';

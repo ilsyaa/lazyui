@@ -1,6 +1,6 @@
 /* Sheet component styling (animations driven by WAAPI in components/sheet.js) */
 .lazy-sheet {
-    contain: layout style;
+    contain: style;
     transition: filter 0.25s ease, opacity 0.25s ease;
 }
 

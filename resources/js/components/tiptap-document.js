@@ -851,6 +851,7 @@ class TiptapDocumentComponent extends LazyBaseComponent {
         const pad = 8;
         const gap = 8;
 
+        menu.style.transform = 'none';
         menu.style.top = '0px';
         menu.style.left = '0px';
 
@@ -876,8 +877,9 @@ class TiptapDocumentComponent extends LazyBaseComponent {
             originY = 'bottom';
         }
 
-        menu.style.left = `${Math.round(left)}px`;
-        menu.style.top = `${Math.round(top)}px`;
+        menu.style.left = `${Math.round(left - menuRect.left)}px`;
+        menu.style.top = `${Math.round(top - menuRect.top)}px`;
+        menu.style.transform = '';
         menu.style.transformOrigin = `${originY} ${name === 'file' ? 'right' : 'left'}`;
         menu.dataset.placement = originY;
     }
@@ -902,10 +904,12 @@ class TiptapDocumentComponent extends LazyBaseComponent {
             window.removeEventListener('resize', this.repositionBound);
         }
         trigger?.setAttribute('aria-expanded', 'false');
+        LazyUI.floating?.markClosing(menu);
         this.overlayAnims.get(name)?.stop?.();
 
         const finalize = () => {
             if (this.openOverlay === name) return;
+            LazyUI.floating?.demote(menu);
             menu.hidden = true;
             menu.style.opacity = '';
             menu.style.transform = '';
@@ -947,7 +951,13 @@ class TiptapDocumentComponent extends LazyBaseComponent {
 
         this.overlayAnims.get(name)?.stop?.();
         this.openOverlay = name;
+        if (!prefersReducedMotion()) {
+            menu.style.opacity = '0';
+        }
         menu.hidden = false;
+        LazyUI.floating?.promote(menu, {
+            onClose: (imm) => this.closeOverlay(name, imm),
+        });
         trigger.setAttribute('aria-expanded', 'true');
         this.positionOverlay(name, trigger, menu);
         window.addEventListener('scroll', this.repositionBound, true);

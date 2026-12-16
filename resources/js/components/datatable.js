@@ -894,6 +894,7 @@ const closeChildRow = (wrapper, tableEl, row, tr, btn) => {
 
 const closeColOpMenu = () => {
     if (activeColOpMenu) {
+        LazyUI.floating?.demote(activeColOpMenu);
         activeColOpMenu.remove();
         activeColOpMenu = null;
     }
@@ -1334,8 +1335,12 @@ LazyUI.on('click', '.lazy-datatable [data-dt-col-op-btn]', (btn, event) => {
         )
         .join('');
 
-    document.body.appendChild(menu);
+    const host = btn.closest('dialog[open]') || document.body;
+    host.appendChild(menu);
     activeColOpMenu = menu;
+    LazyUI.floating?.promote(menu, { onClose: () => closeColOpMenu() });
+    menu.style.left = '0px';
+    menu.style.top = '0px';
 
     const rect = btn.getBoundingClientRect();
     const menuRect = menu.getBoundingClientRect();
@@ -1343,8 +1348,8 @@ LazyUI.on('click', '.lazy-datatable [data-dt-col-op-btn]', (btn, event) => {
     const top = rect.bottom + menuRect.height + 8 <= window.innerHeight
         ? rect.bottom + 4
         : Math.max(8, rect.top - menuRect.height - 4);
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
+    menu.style.left = `${left - menuRect.left}px`;
+    menu.style.top = `${top - menuRect.top}px`;
 
     menu.addEventListener('click', (e) => {
         const optBtn = e.target instanceof Element ? e.target.closest('[data-dt-col-op-option]') : null;

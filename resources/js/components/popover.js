@@ -137,7 +137,13 @@ class PopoverComponent extends LazyBaseComponent {
 
         this.element.setAttribute('data-open', 'true');
         this.triggerEl.setAttribute('aria-expanded', 'true');
+        if (!prefersReducedMotion()) {
+            this.panel.style.opacity = '0';
+        }
         this.panel.classList.remove('hidden');
+        LazyUI.floating?.promote(this.panel, {
+            onClose: (imm) => this.close(imm, !imm),
+        });
         this.position();
 
         const scrollArea = this.panel.querySelector('[data-lazy-scroll]');
@@ -171,6 +177,8 @@ class PopoverComponent extends LazyBaseComponent {
 
         this.isOpen = false;
         if (activePopover === this) activePopover = null;
+        LazyUI.floating?.closeIn(this.panel);
+        LazyUI.floating?.markClosing(this.panel);
 
         this.element.removeAttribute('data-open');
         this.triggerEl?.setAttribute('aria-expanded', 'false');
@@ -180,6 +188,7 @@ class PopoverComponent extends LazyBaseComponent {
         this.animControl?.stop?.();
         const finalize = () => {
             if (this.isOpen) return;
+            LazyUI.floating?.demote(this.panel);
             this.panel.classList.add('hidden');
             this.panel.style.opacity = '';
             this.panel.style.transform = '';
@@ -311,6 +320,7 @@ LazyUI.on('click', null, (target) => {
 // Escape key
 LazyUI.on('keydown', null, (_target, event) => {
     if (event.key !== 'Escape' || !activePopover) return;
+    if (LazyUI.floating?.hasOpen(activePopover.panel, activePopover.panel)) return;
     if (!activePopover.closeEscape) return;
     event.preventDefault();
     event.stopPropagation();

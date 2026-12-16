@@ -3,6 +3,25 @@
     [role="button"]:not([aria-disabled="true"]) {
         cursor: pointer;
     }
+
+    /* Neutralize browser UA [popover] box defaults so utility/component styles control floating panels cleanly */
+    [data-lazy-floating][popover] {
+        position: fixed;
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background-color: transparent;
+        color: inherit;
+    }
+
+    [data-lazy-floating][popover]::backdrop {
+        background: transparent;
+        pointer-events: none;
+    }
 }
 
 /* Adaptive Surface & Control Style (controlled by html[theme-style="shadow|border|flat"]) */

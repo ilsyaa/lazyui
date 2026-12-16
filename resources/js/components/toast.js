@@ -1,5 +1,5 @@
 // LazyUI Toast Manager (Status Badges, Swipe-to-Dismiss, FLIP Stack, Fluent Handle & Livewire Interop)
-import { animate, prefersReducedMotion } from '../core/index.js';
+import { animate, LazyUI, prefersReducedMotion } from '../core/index.js';
 
 let counter = 0;
 const activeToasts = new Map();
@@ -341,6 +341,12 @@ export const LazyToast = {
             }
         });
 
+        if (document.querySelector('dialog:modal')) {
+            LazyUI.floating?.bringToTop(container);
+        } else {
+            LazyUI.floating?.promote(container, { dismissible: false });
+        }
+
         animateStackFLIP(() => {
             activeToasts.set(id, record);
             container.appendChild(el);
@@ -427,6 +433,10 @@ export const LazyToast = {
             animateStackFLIP(() => {
                 record.el.remove();
             });
+            const host = document.querySelector('[data-lazy-toast-container]');
+            if (host && activeToasts.size === 0 && host.children.length === 0) {
+                LazyUI.floating?.demote(host);
+            }
         };
         if (immediate || prefersReducedMotion()) {
             removeEl();
