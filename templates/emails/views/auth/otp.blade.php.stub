@@ -1,0 +1,55 @@
+{{--
+    Auth · One-Time Verification / 2FA Code ({{ viewPrefix }}.auth.otp)
+    Variables:
+      - $userName  (string) Default: 'there'
+      - $headline  (string) Default: 'Your verification code'
+      - $purpose   (string) Default: 'complete your sign-in'
+      - $code      (string) 6-digit or alphanumeric OTP code (e.g. '842910')
+      - $expiresIn (string) Default: '10 minutes'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $headline = $headline ?? 'Your verification code';
+    $purpose = $purpose ?? 'complete your sign-in';
+    $rawCode = preg_replace('/\s+/', '', (string) ($code ?? '842910'));
+    $formattedCode = strlen($rawCode) === 6 ? substr($rawCode, 0, 3) . ' ' . substr($rawCode, 3) : $rawCode;
+    $expiresIn = $expiresIn ?? '10 minutes';
+    $preheader = $preheader ?? "Your {$appName} verification code is {$rawCode}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#3f3f46;">
+        Hi {{ $userName }},
+    </p>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        Enter the one-time code below to {{ $purpose }} on <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $appName }}</strong>.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+            <td align="center" class="email-code" style="background-color:#f4f4f5;border:1px solid #e4e4e7;border-radius:12px;padding:20px 16px;">
+                <span class="email-text" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:0.22em;color:#09090b;">
+                    {{ $formattedCode }}
+                </span>
+            </td>
+        </tr>
+    </table>
+
+    <p class="email-muted" style="margin:0 0 10px 0;font-size:13px;line-height:1.6;color:#71717a;">
+        This code expires in <strong class="email-text" style="color:#18181b;font-weight:500;">{{ $expiresIn }}</strong> and can only be used once.
+    </p>
+
+    <p class="email-muted" style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">
+        Never share this code with anyone. {{ $appName }} will never ask for it by phone or chat.
+    </p>
+@endsection

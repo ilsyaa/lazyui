@@ -1,0 +1,208 @@
+{{--
+    Base Email Layout ({{ viewPrefix }}.layout)
+    Global variables (all optional, with safe Laravel config defaults):
+      - $appName         (string)      Default: config('app.name', 'Laravel')
+      - $appUrl          (string)      Default: config('app.url', '#')
+      - $logoUrl         (string|null) Optional image URL (falls back to monochrome monogram badge)
+      - $preheader       (string)      Hidden inbox preview summary text
+      - $supportEmail    (string|null) Default: config('mail.from.address')
+      - $companyAddress  (string|null) Optional company street/city line in footer
+      - $footerNote      (string|null) Optional custom legal or context note
+      - $unsubscribeUrl  (string|null) Optional unsubscribe link (shown when provided)
+      - $unsubscribeText (string)      Default: 'Unsubscribe'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $appUrl = $appUrl ?? config('app.url', '#');
+    $logoUrl = $logoUrl ?? null;
+    $preheader = $preheader ?? '';
+    $supportEmail = $supportEmail ?? config('mail.from.address');
+    $companyAddress = $companyAddress ?? null;
+    $footerNote = $footerNote ?? null;
+    $unsubscribeUrl = $unsubscribeUrl ?? null;
+    $unsubscribeText = $unsubscribeText ?? 'Unsubscribe';
+    $brandInitial = strtoupper(mb_substr(trim((string) $appName), 0, 1) ?: 'L');
+@endphp
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>@yield('subject', $appName)</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            supported-color-schemes: light dark;
+        }
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        table {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            mso-table-lspace: 0pt !important;
+            mso-table-rspace: 0pt !important;
+        }
+        td {
+            mso-table-lspace: 0pt !important;
+            mso-table-rspace: 0pt !important;
+        }
+        img {
+            border: 0;
+            line-height: 100%;
+            outline: none;
+            text-decoration: none;
+        }
+        a {
+            color: #09090b;
+        }
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+            }
+            .email-pad {
+                padding-left: 20px !important;
+                padding-right: 20px !important;
+            }
+            .email-card-pad {
+                padding: 28px 22px !important;
+            }
+        }
+        @media (prefers-color-scheme: dark) {
+            body,
+            .email-canvas {
+                background-color: #09090b !important;
+            }
+            .email-card {
+                background-color: #111113 !important;
+                border-color: #27272a !important;
+            }
+            .email-text {
+                color: #fafafa !important;
+            }
+            .email-secondary {
+                color: #a1a1aa !important;
+            }
+            .email-muted {
+                color: #71717a !important;
+            }
+            .email-divider {
+                border-color: #27272a !important;
+            }
+            .email-panel {
+                background-color: #18181b !important;
+                border-color: #27272a !important;
+            }
+            .email-code {
+                background-color: #18181b !important;
+                border-color: #27272a !important;
+                color: #fafafa !important;
+            }
+            .email-badge {
+                background-color: #27272a !important;
+                color: #e4e4e7 !important;
+            }
+            .email-btn {
+                background-color: #fafafa !important;
+                color: #09090b !important;
+            }
+            .email-btn-secondary {
+                background-color: #18181b !important;
+                border-color: #3f3f46 !important;
+                color: #fafafa !important;
+            }
+            .email-brand-mark {
+                background-color: #fafafa !important;
+                color: #09090b !important;
+            }
+            .email-link,
+            a {
+                color: #e4e4e7 !important;
+            }
+        }
+    </style>
+</head>
+<body class="email-canvas" style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+    @if ($preheader !== '')
+        <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;font-size:1px;line-height:1px;">
+            {{ $preheader }}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+        </div>
+    @endif
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-canvas" style="background-color:#f4f4f5;">
+        <tr>
+            <td align="center" class="email-pad" style="padding:36px 16px 44px 16px;">
+                <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" class="email-container" style="width:100%;max-width:560px;">
+                    {{-- Brand Header --}}
+                    <tr>
+                        <td style="padding:0 0 22px 0;">
+                            <a href="{{ $appUrl }}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block;">
+                                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        @if ($logoUrl)
+                                            <td style="vertical-align:middle;">
+                                                <img src="{{ $logoUrl }}" alt="{{ $appName }}" height="28" style="display:block;height:28px;width:auto;max-width:160px;">
+                                            </td>
+                                        @else
+                                            <td style="vertical-align:middle;">
+                                                <span class="email-brand-mark" style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background-color:#09090b;color:#ffffff;font-size:13px;font-weight:700;letter-spacing:-0.02em;">{{ $brandInitial }}</span>
+                                            </td>
+                                            <td style="vertical-align:middle;padding-left:10px;">
+                                                <span class="email-text" style="font-size:15px;font-weight:600;letter-spacing:-0.02em;color:#09090b;">{{ $appName }}</span>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                </table>
+                            </a>
+                        </td>
+                    </tr>
+
+                    {{-- Main Card --}}
+                    <tr>
+                        <td class="email-card email-card-pad" style="background-color:#ffffff;border:1px solid #e4e4e7;border-radius:16px;padding:36px 36px 34px 36px;">
+                            @yield('content')
+                        </td>
+                    </tr>
+
+                    {{-- Footer --}}
+                    <tr>
+                        <td style="padding:24px 8px 0 8px;">
+                            @if ($footerNote)
+                                <p class="email-muted" style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#71717a;">
+                                    {{ $footerNote }}
+                                </p>
+                            @endif
+
+                            <p class="email-muted" style="margin:0;font-size:12px;line-height:1.6;color:#71717a;">
+                                &copy; {{ date('Y') }} {{ $appName }}. All rights reserved.
+                                @if ($supportEmail)
+                                    &middot;
+                                    <a href="mailto:{{ $supportEmail }}" class="email-link" style="color:#52525b;text-decoration:underline;">{{ $supportEmail }}</a>
+                                @endif
+                                @if ($unsubscribeUrl)
+                                    &middot;
+                                    <a href="{{ $unsubscribeUrl }}" class="email-link" style="color:#52525b;text-decoration:underline;">{{ $unsubscribeText }}</a>
+                                @endif
+                            </p>
+
+                            @if ($companyAddress)
+                                <p class="email-muted" style="margin:6px 0 0 0;font-size:11px;line-height:1.5;color:#a1a1aa;">
+                                    {{ $companyAddress }}
+                                </p>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

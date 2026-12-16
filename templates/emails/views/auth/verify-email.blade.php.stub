@@ -1,0 +1,65 @@
+{{--
+    Auth · Verify Email Address ({{ viewPrefix }}.auth.verify-email)
+    Variables:
+      - $userName   (string) Default: 'there'
+      - $headline   (string) Default: 'Verify your email address'
+      - $intro      (string) Default intro copy
+      - $actionText (string) Default: 'Verify email address'
+      - $actionUrl  (string) Verification link URL
+      - $expiresIn  (string) Default: '60 minutes'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $headline = $headline ?? 'Verify your email address';
+    $intro = $intro ?? "Thanks for creating an account with {$appName}. Confirm your email address below so we can finish setting up your workspace.";
+    $actionText = $actionText ?? 'Verify email address';
+    $actionUrl = $actionUrl ?? '#';
+    $expiresIn = $expiresIn ?? '60 minutes';
+    $preheader = $preheader ?? "Confirm your email address for {$appName}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#3f3f46;">
+        Hi {{ $userName }},
+    </p>
+
+    <p class="email-secondary" style="margin:0 0 24px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        {{ $intro }}
+    </p>
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+        <tr>
+            <td>
+                <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                    {{ $actionText }}
+                </a>
+            </td>
+        </tr>
+    </table>
+
+    <p class="email-muted" style="margin:0 0 20px 0;font-size:13px;line-height:1.6;color:#71717a;">
+        This verification link expires in <strong class="email-text" style="color:#18181b;font-weight:500;">{{ $expiresIn }}</strong>. If you did not create an account, no further action is required.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td class="email-divider" style="border-top:1px solid #e4e4e7;padding-top:18px;">
+                <p class="email-muted" style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#71717a;">
+                    Having trouble with the button? Copy and paste this URL into your browser:
+                </p>
+                <p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">
+                    <a href="{{ $actionUrl }}" class="email-link" style="color:#52525b;text-decoration:underline;">{{ $actionUrl }}</a>
+                </p>
+            </td>
+        </tr>
+    </table>
+@endsection

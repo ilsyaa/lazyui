@@ -1,0 +1,133 @@
+{{--
+    Billing · Invoice / Payment Receipt ({{ viewPrefix }}.billing.invoice-receipt)
+    Variables:
+      - $userName      (string)      Customer name
+      - $invoiceNumber (string)      e.g. 'INV-2026-0412'
+      - $paidAt        (string)      Payment date string
+      - $paymentMethod (string|null) e.g. 'Visa ending in 4242'
+      - $items         (array)       List of ['description' => ..., 'meta' => null, 'amount' => '$49.00']
+      - $subtotal      (string|null) e.g. '$49.00'
+      - $tax           (string|null) e.g. '$4.90'
+      - $total         (string)      e.g. '$53.90'
+      - $invoiceUrl    (string|null) Download PDF / view invoice URL
+      - $actionText    (string)      Default: 'Download PDF receipt'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $invoiceNumber = $invoiceNumber ?? 'INV-2026-0412';
+    $paidAt = $paidAt ?? now()->format('M j, Y');
+    $paymentMethod = $paymentMethod ?? 'Visa ending in 4242';
+    $items = $items ?? [
+        ['description' => 'Pro Workspace Plan (Monthly)', 'meta' => 'Dec 16, 2026 – Jan 16, 2027', 'amount' => '$49.00'],
+        ['description' => 'Additional Team Seats × 2', 'meta' => '$10.00 / seat', 'amount' => '$20.00'],
+    ];
+    $subtotal = $subtotal ?? '$69.00';
+    $tax = $tax ?? '$0.00';
+    $total = $total ?? '$69.00';
+    $invoiceUrl = $invoiceUrl ?? '#';
+    $actionText = $actionText ?? 'Download PDF receipt';
+    $headline = $headline ?? "Payment receipt for {$invoiceNumber}";
+    $preheader = $preheader ?? "Receipt {$invoiceNumber} · Total paid {$total}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+        <tr>
+            <td style="vertical-align:top;">
+                <p style="margin:0 0 8px 0;">
+                    <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+                        Paid
+                    </span>
+                </p>
+                <h1 class="email-text" style="margin:0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+                    Receipt from {{ $appName }}
+                </h1>
+            </td>
+            <td align="right" style="vertical-align:bottom;">
+                <span class="email-text" style="font-size:22px;font-weight:700;letter-spacing:-0.02em;color:#09090b;">{{ $total }}</span>
+            </td>
+        </tr>
+    </table>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        Hi {{ $userName }}, thanks for your payment. Here is a summary of your invoice for your records.
+    </p>
+
+    {{-- Metadata Grid --}}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+            <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:14px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:3px 0;width:120px;">Invoice</td>
+                        <td class="email-text" style="font-size:12px;color:#09090b;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding:3px 0;">{{ $invoiceNumber }}</td>
+                    </tr>
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:3px 0;width:120px;">Date paid</td>
+                        <td class="email-text" style="font-size:12px;color:#09090b;padding:3px 0;">{{ $paidAt }}</td>
+                    </tr>
+                    @if ($paymentMethod)
+                        <tr>
+                            <td class="email-muted" style="font-size:12px;color:#71717a;padding:3px 0;width:120px;">Payment method</td>
+                            <td class="email-text" style="font-size:12px;color:#09090b;padding:3px 0;">{{ $paymentMethod }}</td>
+                        </tr>
+                    @endif
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    {{-- Line Items --}}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+            <td class="email-divider email-muted" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71717a;border-bottom:1px solid #e4e4e7;padding:0 0 8px 0;">Description</td>
+            <td align="right" class="email-divider email-muted" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71717a;border-bottom:1px solid #e4e4e7;padding:0 0 8px 0;">Amount</td>
+        </tr>
+        @foreach ($items as $item)
+            <tr>
+                <td class="email-divider" style="padding:12px 8px 12px 0;border-bottom:1px solid #f4f4f5;vertical-align:top;">
+                    <p class="email-text" style="margin:0;font-size:13px;font-weight:500;color:#09090b;">{{ $item['description'] ?? '' }}</p>
+                    @if (! empty($item['meta']))
+                        <p class="email-muted" style="margin:2px 0 0 0;font-size:12px;color:#71717a;">{{ $item['meta'] }}</p>
+                    @endif
+                </td>
+                <td align="right" class="email-divider email-text" style="padding:12px 0;border-bottom:1px solid #f4f4f5;vertical-align:top;font-size:13px;font-weight:500;color:#09090b;white-space:nowrap;">
+                    {{ $item['amount'] ?? '' }}
+                </td>
+            </tr>
+        @endforeach
+        @if ($subtotal)
+            <tr>
+                <td class="email-muted" style="padding:10px 8px 4px 0;font-size:12px;color:#71717a;">Subtotal</td>
+                <td align="right" class="email-secondary" style="padding:10px 0 4px 0;font-size:12px;color:#52525b;">{{ $subtotal }}</td>
+            </tr>
+        @endif
+        @if ($tax)
+            <tr>
+                <td class="email-muted" style="padding:4px 8px 8px 0;font-size:12px;color:#71717a;">Tax</td>
+                <td align="right" class="email-secondary" style="padding:4px 0 8px 0;font-size:12px;color:#52525b;">{{ $tax }}</td>
+            </tr>
+        @endif
+        <tr>
+            <td class="email-divider email-text" style="padding:12px 8px 0 0;border-top:1px solid #e4e4e7;font-size:14px;font-weight:600;color:#09090b;">Total paid</td>
+            <td align="right" class="email-divider email-text" style="padding:12px 0 0 0;border-top:1px solid #e4e4e7;font-size:14px;font-weight:700;color:#09090b;">{{ $total }}</td>
+        </tr>
+    </table>
+
+    @if ($invoiceUrl)
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+                <td>
+                    <a href="{{ $invoiceUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:13px;font-weight:500;line-height:1;text-decoration:none;padding:11px 18px;border-radius:9px;">
+                        {{ $actionText }}
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
+@endsection

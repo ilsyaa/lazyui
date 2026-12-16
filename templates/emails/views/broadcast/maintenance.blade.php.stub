@@ -1,0 +1,91 @@
+{{--
+    Broadcast · Scheduled Maintenance / Incident Notice ({{ viewPrefix }}.broadcast.maintenance)
+    Variables:
+      - $badge            (string)      Default: 'Scheduled Maintenance'
+      - $headline         (string)      Notice heading
+      - $intro            (string)      Summary of maintenance or incident
+      - $windowStart      (string)      Start time string
+      - $windowEnd        (string)      End time string
+      - $timezone         (string)      e.g. 'UTC' or 'WIB (UTC+7)'
+      - $impact           (string)      Expected user impact summary
+      - $affectedServices (array)       List of affected service names
+      - $statusUrl        (string|null) Live status page URL
+      - $actionText       (string)      Default: 'View live status page'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $badge = $badge ?? 'Scheduled Maintenance';
+    $headline = $headline ?? "Upcoming infrastructure upgrade on {$appName}";
+    $intro = $intro ?? 'We will perform a planned database and edge network upgrade to improve reliability and query latency.';
+    $windowStart = $windowStart ?? now()->addDays(2)->setTime(2, 0)->format('M j, Y · H:i');
+    $windowEnd = $windowEnd ?? now()->addDays(2)->setTime(3, 30)->format('M j, Y · H:i');
+    $timezone = $timezone ?? 'UTC';
+    $impact = $impact ?? 'Dashboard & API requests may experience brief read-only intervals of up to 5 minutes.';
+    $affectedServices = $affectedServices ?? ['Web Dashboard', 'REST API', 'Webhook Delivery'];
+    $statusUrl = $statusUrl ?? '#';
+    $actionText = $actionText ?? 'View live status page';
+    $preheader = $preheader ?? "{$badge}: {$windowStart} – {$windowEnd} ({$timezone}).";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <p style="margin:0 0 10px 0;">
+        <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+            {{ $badge }}
+        </span>
+    </p>
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        {{ $intro }}
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+            <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:16px 18px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:116px;vertical-align:top;">Starts</td>
+                        <td class="email-text" style="font-size:13px;color:#09090b;font-weight:500;padding:4px 0;">{{ $windowStart }} ({{ $timezone }})</td>
+                    </tr>
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:116px;vertical-align:top;">Ends</td>
+                        <td class="email-text" style="font-size:13px;color:#09090b;font-weight:500;padding:4px 0;">{{ $windowEnd }} ({{ $timezone }})</td>
+                    </tr>
+                    @if (! empty($affectedServices))
+                        <tr>
+                            <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:116px;vertical-align:top;">Services</td>
+                            <td class="email-secondary" style="font-size:13px;color:#3f3f46;padding:4px 0;">{{ implode(', ', $affectedServices) }}</td>
+                        </tr>
+                    @endif
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:116px;vertical-align:top;">Impact</td>
+                        <td class="email-secondary" style="font-size:13px;line-height:1.5;color:#3f3f46;padding:4px 0;">{{ $impact }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    @if ($statusUrl)
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+            <tr>
+                <td>
+                    <a href="{{ $statusUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                        {{ $actionText }}
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    <p class="email-muted" style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">
+        Thank you for your patience. Real-time updates will be posted on our status page throughout the window.
+    </p>
+@endsection

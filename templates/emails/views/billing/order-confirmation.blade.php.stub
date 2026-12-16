@@ -1,0 +1,83 @@
+{{--
+    Billing · Order Confirmation ({{ viewPrefix }}.billing.order-confirmation)
+    Variables:
+      - $userName    (string)      Customer name
+      - $orderNumber (string)      e.g. 'ORD-88241'
+      - $orderedAt   (string)      Order date string
+      - $status      (string)      e.g. 'Confirmed', 'Processing', 'Ready to download'
+      - $items       (array)       List of ['name' => ..., 'qty' => 1, 'price' => '$29.00']
+      - $total       (string)      e.g. '$58.00'
+      - $actionText  (string)      Default: 'View order details'
+      - $actionUrl   (string)      Order detail URL
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $orderNumber = $orderNumber ?? 'ORD-88241';
+    $orderedAt = $orderedAt ?? now()->format('M j, Y · H:i');
+    $status = $status ?? 'Confirmed';
+    $items = $items ?? [
+        ['name' => 'LazyUI Pro License', 'qty' => 1, 'price' => '$79.00'],
+        ['name' => 'Priority Support Add-on', 'qty' => 1, 'price' => '$20.00'],
+    ];
+    $total = $total ?? '$99.00';
+    $actionText = $actionText ?? 'View order details';
+    $actionUrl = $actionUrl ?? '#';
+    $headline = $headline ?? "Order {$orderNumber} confirmed";
+    $preheader = $preheader ?? "Thanks for your order {$orderNumber} ({$total}).";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <p style="margin:0 0 10px 0;">
+        <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+            {{ $status }}
+        </span>
+    </p>
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        Thanks for your order, {{ $userName }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        We've received order <strong class="email-text" style="color:#09090b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">{{ $orderNumber }}</strong> placed on {{ $orderedAt }}.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+        <tr>
+            <td class="email-divider email-muted" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71717a;border-bottom:1px solid #e4e4e7;padding:0 0 8px 0;">Item</td>
+            <td align="center" class="email-divider email-muted" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71717a;border-bottom:1px solid #e4e4e7;padding:0 8px 8px 8px;width:48px;">Qty</td>
+            <td align="right" class="email-divider email-muted" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71717a;border-bottom:1px solid #e4e4e7;padding:0 0 8px 0;">Price</td>
+        </tr>
+        @foreach ($items as $item)
+            <tr>
+                <td class="email-divider email-text" style="padding:11px 8px 11px 0;border-bottom:1px solid #f4f4f5;font-size:13px;font-weight:500;color:#09090b;">
+                    {{ $item['name'] ?? '' }}
+                </td>
+                <td align="center" class="email-divider email-muted" style="padding:11px 8px;border-bottom:1px solid #f4f4f5;font-size:12px;color:#71717a;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">
+                    {{ $item['qty'] ?? 1 }}
+                </td>
+                <td align="right" class="email-divider email-text" style="padding:11px 0;border-bottom:1px solid #f4f4f5;font-size:13px;font-weight:500;color:#09090b;white-space:nowrap;">
+                    {{ $item['price'] ?? '' }}
+                </td>
+            </tr>
+        @endforeach
+        <tr>
+            <td colspan="2" class="email-divider email-text" style="padding:12px 8px 0 0;border-top:1px solid #e4e4e7;font-size:14px;font-weight:600;color:#09090b;">Total</td>
+            <td align="right" class="email-divider email-text" style="padding:12px 0 0 0;border-top:1px solid #e4e4e7;font-size:14px;font-weight:700;color:#09090b;">{{ $total }}</td>
+        </tr>
+    </table>
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td>
+                <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                    {{ $actionText }}
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection

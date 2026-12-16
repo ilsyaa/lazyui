@@ -1,0 +1,82 @@
+{{--
+    Broadcast · Trial Ending / Re-Engagement / Win-Back ({{ viewPrefix }}.broadcast.re-engagement)
+    Variables:
+      - $userName       (string)      Default: 'there'
+      - $badge          (string|null) e.g. 'Trial Ending', 'We Miss You'
+      - $headline       (string)      Main title
+      - $body           (string)      Body paragraph
+      - $promoCode      (string|null) Optional monospace promo/voucher code
+      - $promoNote      (string|null) Optional discount/expiry explanation
+      - $actionText     (string)      Default: 'Return to workspace'
+      - $actionUrl      (string)      Destination URL
+      - $unsubscribeUrl (string|null) Unsubscribe link
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $badge = $badge ?? 'Special Offer';
+    $headline = $headline ?? "Your workspace is waiting on {$appName}";
+    $body = $body ?? "It's been a little while since your last visit. We've added faster search, cleaner templates, and better performance across every screen — pick up right where you left off.";
+    $promoCode = $promoCode ?? 'WELCOME25';
+    $promoNote = $promoNote ?? 'Use this code at checkout for 25% off your first 3 months.';
+    $actionText = $actionText ?? 'Return to workspace';
+    $actionUrl = $actionUrl ?? '#';
+    $unsubscribeUrl = $unsubscribeUrl ?? '#unsubscribe';
+    $preheader = $preheader ?? "Pick up where you left off on {$appName}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    @if ($badge)
+        <p style="margin:0 0 10px 0;">
+            <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+                {{ $badge }}
+            </span>
+        </p>
+    @endif
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#3f3f46;">
+        Hi {{ $userName }},
+    </p>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        {{ $body }}
+    </p>
+
+    @if ($promoCode)
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+            <tr>
+                <td align="center" class="email-code" style="background-color:#f4f4f5;border:1px dashed #d4d4d8;border-radius:12px;padding:18px 16px;">
+                    <p class="email-muted" style="margin:0 0 6px 0;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#71717a;">
+                        Promo Code
+                    </p>
+                    <p class="email-text" style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:0.14em;color:#09090b;">
+                        {{ $promoCode }}
+                    </p>
+                    @if ($promoNote)
+                        <p class="email-muted" style="margin:8px 0 0 0;font-size:12px;line-height:1.5;color:#71717a;">
+                            {{ $promoNote }}
+                        </p>
+                    @endif
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td>
+                <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                    {{ $actionText }}
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection

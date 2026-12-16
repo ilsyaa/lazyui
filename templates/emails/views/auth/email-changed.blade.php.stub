@@ -1,0 +1,76 @@
+{{--
+    Auth · Email Address Changed ({{ viewPrefix }}.auth.email-changed)
+    Variables:
+      - $userName   (string)      Default: 'there'
+      - $headline   (string)      Default: 'Confirm your new email address'
+      - $oldEmail   (string)      Previous email address
+      - $newEmail   (string)      New email address
+      - $actionText (string|null) CTA text (set null if notification-only without confirmation button)
+      - $actionUrl  (string|null) Confirmation link URL
+      - $expiresIn  (string)      Default: '30 minutes'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $headline = $headline ?? 'Confirm your new email address';
+    $oldEmail = $oldEmail ?? 'alex@old-domain.com';
+    $newEmail = $newEmail ?? 'alex@new-domain.com';
+    $actionText = array_key_exists('actionText', get_defined_vars()) ? $actionText : 'Confirm email change';
+    $actionUrl = array_key_exists('actionUrl', get_defined_vars()) ? $actionUrl : '#';
+    $expiresIn = $expiresIn ?? '30 minutes';
+    $preheader = $preheader ?? "Email change requested for your {$appName} account.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#3f3f46;">
+        Hi {{ $userName }},
+    </p>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        A request was made to update the email address associated with your <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $appName }}</strong> account.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+        <tr>
+            <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:16px 18px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">Previous</td>
+                        <td class="email-secondary" style="font-size:13px;color:#52525b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding:4px 0;">{{ $oldEmail }}</td>
+                    </tr>
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">New email</td>
+                        <td class="email-text" style="font-size:13px;color:#09090b;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding:4px 0;">{{ $newEmail }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    @if ($actionText && $actionUrl)
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+            <tr>
+                <td>
+                    <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                        {{ $actionText }}
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    <p class="email-muted" style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">
+        @if ($actionText && $actionUrl)
+            This confirmation link expires in <strong class="email-text" style="color:#18181b;font-weight:500;">{{ $expiresIn }}</strong>.
+        @endif
+        If you did not initiate this change, please contact support immediately to protect your account.
+    </p>
+@endsection

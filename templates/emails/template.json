@@ -1,0 +1,6 @@
+{
+    "name": "emails",
+    "label": "Email Templates (Auth, Team, Billing & Broadcast)",
+    "description": "19 plug-and-play monochrome Blade email templates + shared layout across Auth & Security, Team, Billing, and Broadcast — email-client-safe tables, inline CSS, dark mode, and ready-to-use placeholders.",
+    "requires": []
+}

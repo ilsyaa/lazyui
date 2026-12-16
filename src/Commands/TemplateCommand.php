@@ -78,6 +78,7 @@ class TemplateCommand extends Command
             'crud', 'crud-single' => $this->generateCrud($meta, $templateKey),
             'auth-split', 'auth-card', 'auth-full' => $this->generateAuth($meta, $templateKey),
             'errors' => $this->generateErrors($meta, $templateKey),
+            'emails' => $this->generateEmails($meta, $templateKey),
             default => $this->unsupportedTemplate($templateKey),
         };
     }
@@ -267,6 +268,70 @@ class TemplateCommand extends Command
         }
 
         $this->components->info('Laravel will automatically render these views for HTTP errors (401, 402, 403, 404, 419, 429, 500, 503).');
+        $this->newLine();
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Generates all plug-and-play Blade email templates into resources/views/{resource}/ (default: emails).
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    protected function generateEmails(array $meta, string $templateKey): int
+    {
+        $rawResource = trim((string) ($this->option('resource') ?? ''));
+        if ($rawResource === '' && $this->input->isInteractive()) {
+            $rawResource = text(
+                label: 'Email views folder inside resources/views/ (e.g. emails)',
+                default: 'emails',
+                required: true,
+                validate: fn (string $value): ?string => Str::slug($value) === ''
+                    ? 'Folder name must contain alphanumeric characters.'
+                    : null,
+            );
+        }
+
+        $folder = Str::slug($rawResource !== '' ? $rawResource : 'emails');
+        $viewsDir = resource_path("views/{$folder}");
+        $templateDir = (string) $meta['_dir'];
+        $viewStubDir = "{$templateDir}/views";
+
+        if (File::isDirectory($viewsDir) && File::allFiles($viewsDir) !== [] && ! $this->option('force') && $this->input->isInteractive()) {
+            if (confirm("Existing email views in resources/views/{$folder}/ will be replaced. Continue?", default: true)) {
+                $this->input->setOption('force', true);
+            } else {
+                $this->components->info('Cancelled.');
+
+                return self::SUCCESS;
+            }
+        }
+
+        $replacements = [
+            'viewPrefix' => $folder,
+        ];
+
+        $createdFiles = [];
+        foreach (File::allFiles($viewStubDir) as $stubFile) {
+            $relativePath = str_replace('\\', '/', $stubFile->getRelativePathname());
+            $targetRelative = Str::beforeLast($relativePath, '.stub');
+            $targetFile = "{$viewsDir}/{$targetRelative}";
+            if ($this->writeFromStub($stubFile->getPathname(), $targetFile, $replacements)) {
+                $createdFiles[] = Str::after($targetFile, base_path().DIRECTORY_SEPARATOR);
+            }
+        }
+
+        sort($createdFiles);
+
+        $this->newLine();
+        if ($createdFiles !== []) {
+            $this->components->success("Template '{$templateKey}' published to resources/views/{$folder}/.");
+            $this->components->bulletList($createdFiles);
+        } else {
+            $this->components->info('No files were written.');
+        }
+
+        $this->components->info("Use in any Mailable or Notification: view: '{$folder}.auth.verify-email' (pass variables via with: [...]).");
         $this->newLine();
 
         return self::SUCCESS;

@@ -1,0 +1,91 @@
+{{--
+    Auth · New Sign-In Security Alert ({{ viewPrefix }}.auth.login-alert)
+    Variables:
+      - $userName    (string)      Default: 'there'
+      - $headline    (string)      Default: 'New sign-in to your account'
+      - $loginAt     (string)      Timestamp string
+      - $device      (string)      Device / browser string
+      - $location    (string|null) Approximate city/country
+      - $ipAddress   (string|null) IP address string
+      - $securityUrl (string)      Account security / sessions URL
+      - $actionText  (string)      Default: 'Review active sessions'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $userName = $userName ?? 'there';
+    $headline = $headline ?? 'New sign-in to your account';
+    $loginAt = $loginAt ?? now()->format('M j, Y · H:i T');
+    $device = $device ?? 'Safari on iPhone';
+    $location = $location ?? 'Jakarta, Indonesia';
+    $ipAddress = $ipAddress ?? '203.0.113.88';
+    $securityUrl = $securityUrl ?? '#';
+    $actionText = $actionText ?? 'Review active sessions';
+    $preheader = $preheader ?? "New sign-in detected on {$device} ({$location}).";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <p style="margin:0 0 10px 0;">
+        <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+            Login Alert
+        </span>
+    </p>
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#3f3f46;">
+        Hi {{ $userName }},
+    </p>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        We noticed a new sign-in to your <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $appName }}</strong> account from a device or location we haven't seen recently.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+        <tr>
+            <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:16px 18px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">Device</td>
+                        <td class="email-text" style="font-size:13px;color:#09090b;font-weight:500;padding:4px 0;">{{ $device }}</td>
+                    </tr>
+                    @if ($location)
+                        <tr>
+                            <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">Location</td>
+                            <td class="email-text" style="font-size:13px;color:#09090b;padding:4px 0;">{{ $location }}</td>
+                        </tr>
+                    @endif
+                    @if ($ipAddress)
+                        <tr>
+                            <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">IP Address</td>
+                            <td class="email-text" style="font-size:13px;color:#09090b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding:4px 0;">{{ $ipAddress }}</td>
+                        </tr>
+                    @endif
+                    <tr>
+                        <td class="email-muted" style="font-size:12px;color:#71717a;padding:4px 0;width:96px;">Time</td>
+                        <td class="email-text" style="font-size:13px;color:#09090b;padding:4px 0;">{{ $loginAt }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <p class="email-secondary" style="margin:0 0 18px 0;font-size:13px;line-height:1.65;color:#52525b;">
+        If this was you, no action is needed. Otherwise, revoke active sessions and update your password right away.
+    </p>
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td>
+                <a href="{{ $securityUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:13px;font-weight:500;line-height:1;text-decoration:none;padding:11px 18px;border-radius:9px;">
+                    {{ $actionText }}
+                </a>
+            </td>
+        </tr>
+    </table>
+@endsection

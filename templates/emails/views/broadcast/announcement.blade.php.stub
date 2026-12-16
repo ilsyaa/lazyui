@@ -1,0 +1,101 @@
+{{--
+    Broadcast · General Announcement / Campaign ({{ viewPrefix }}.broadcast.announcement)
+    Variables:
+      - $badge          (string|null) Eyebrow pill label (e.g. 'Announcement', 'New Feature')
+      - $headline       (string)      Main title
+      - $lead           (string|null) Optional highlighted opening sentence
+      - $paragraphs     (array)       List of body paragraphs (strings)
+      - $highlights     (array)       Optional bullet highlights (strings)
+      - $actionText     (string|null) Primary button text
+      - $actionUrl      (string|null) Primary button URL
+      - $secondaryText  (string|null) Optional secondary text link label
+      - $secondaryUrl   (string|null) Optional secondary text link URL
+      - $unsubscribeUrl (string|null) Recommended for broadcast/marketing emails
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $badge = $badge ?? 'Announcement';
+    $headline = $headline ?? "Introducing faster workflows in {$appName}";
+    $lead = $lead ?? 'We just shipped a major upgrade designed to cut repetitive setup time in half.';
+    $paragraphs = $paragraphs ?? [
+        "Over the past few months we worked closely with teams shipping production apps on {$appName} to streamline everyday operations.",
+        'Starting today, every workspace has access to automated triggers, unified audit logs, and real-time status notifications at no extra cost.',
+    ];
+    $highlights = $highlights ?? [
+        'Instant trigger rules with zero boilerplate code',
+        'Built-in retry logs and webhook delivery inspection',
+        'Full backward compatibility with existing workspaces',
+    ];
+    $actionText = array_key_exists('actionText', get_defined_vars()) ? $actionText : 'Explore what is new';
+    $actionUrl = array_key_exists('actionUrl', get_defined_vars()) ? $actionUrl : '#';
+    $secondaryText = $secondaryText ?? null;
+    $secondaryUrl = $secondaryUrl ?? null;
+    $unsubscribeUrl = $unsubscribeUrl ?? '#unsubscribe';
+    $preheader = $preheader ?? ($lead ?: $headline);
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    @if ($badge)
+        <p style="margin:0 0 10px 0;">
+            <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+                {{ $badge }}
+            </span>
+        </p>
+    @endif
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:22px;font-weight:600;line-height:1.28;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    @if ($lead)
+        <p class="email-text" style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#27272a;">
+            {{ $lead }}
+        </p>
+    @endif
+
+    @foreach ($paragraphs as $paragraph)
+        <p class="email-secondary" style="margin:0 0 14px 0;font-size:14px;line-height:1.68;color:#52525b;">
+            {{ $paragraph }}
+        </p>
+    @endforeach
+
+    @if (! empty($highlights))
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 24px 0;">
+            <tr>
+                <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:16px 18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        @foreach ($highlights as $point)
+                            <tr>
+                                <td width="18" style="vertical-align:top;padding:3px 0;font-size:13px;color:#09090b;" class="email-text">&bull;</td>
+                                <td class="email-secondary" style="vertical-align:top;padding:3px 0;font-size:13px;line-height:1.55;color:#3f3f46;">{{ $point }}</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    @if ($actionText && $actionUrl)
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;">
+            <tr>
+                <td>
+                    <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                        {{ $actionText }}
+                    </a>
+                </td>
+                @if ($secondaryText && $secondaryUrl)
+                    <td style="padding-left:14px;">
+                        <a href="{{ $secondaryUrl }}" target="_blank" rel="noopener noreferrer" class="email-link" style="font-size:13px;font-weight:500;color:#52525b;text-decoration:underline;">
+                            {{ $secondaryText }}
+                        </a>
+                    </td>
+                @endif
+            </tr>
+        </table>
+    @endif
+@endsection

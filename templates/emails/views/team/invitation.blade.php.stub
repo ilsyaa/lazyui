@@ -1,0 +1,82 @@
+{{--
+    Team · Workspace Invitation ({{ viewPrefix }}.team.invitation)
+    Variables:
+      - $inviterName (string)      Name of person sending the invite
+      - $teamName    (string)      Workspace or organization name
+      - $role        (string)      Assigned role label (e.g. 'Editor', 'Admin')
+      - $messageNote (string|null) Optional personal message from inviter
+      - $actionText  (string)      Default: 'Accept invitation'
+      - $actionUrl   (string)      Accept invitation URL
+      - $expiresIn   (string)      Default: '7 days'
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $inviterName = $inviterName ?? 'Nadia Putri';
+    $teamName = $teamName ?? 'Velixs Studio';
+    $role = $role ?? 'Member';
+    $messageNote = $messageNote ?? null;
+    $actionText = $actionText ?? 'Accept invitation';
+    $actionUrl = $actionUrl ?? '#';
+    $expiresIn = $expiresIn ?? '7 days';
+    $headline = $headline ?? "You're invited to join {$teamName}";
+    $preheader = $preheader ?? "{$inviterName} invited you to join {$teamName} on {$appName}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $headline)
+
+@section('content')
+    <p style="margin:0 0 10px 0;">
+        <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;border-radius:6px;">
+            Team Invitation
+        </span>
+    </p>
+
+    <h1 class="email-text" style="margin:0 0 12px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $headline }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $inviterName }}</strong> has invited you to collaborate in <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $teamName }}</strong> on {{ $appName }} as <strong class="email-text" style="color:#09090b;font-weight:500;">{{ $role }}</strong>.
+    </p>
+
+    @if ($messageNote)
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+            <tr>
+                <td class="email-panel" style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:14px 16px;">
+                    <p class="email-secondary" style="margin:0;font-size:13px;line-height:1.6;color:#3f3f46;font-style:italic;">
+                        &ldquo;{{ $messageNote }}&rdquo;
+                    </p>
+                </td>
+            </tr>
+        </table>
+    @endif
+
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+        <tr>
+            <td>
+                <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                    {{ $actionText }}
+                </a>
+            </td>
+        </tr>
+    </table>
+
+    <p class="email-muted" style="margin:0 0 18px 0;font-size:13px;line-height:1.6;color:#71717a;">
+        This invitation expires in <strong class="email-text" style="color:#18181b;font-weight:500;">{{ $expiresIn }}</strong>. If you weren't expecting this invitation, you can ignore this email.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td class="email-divider" style="border-top:1px solid #e4e4e7;padding-top:18px;">
+                <p class="email-muted" style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#71717a;">
+                    Or copy and paste this URL into your browser:
+                </p>
+                <p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">
+                    <a href="{{ $actionUrl }}" class="email-link" style="color:#52525b;text-decoration:underline;">{{ $actionUrl }}</a>
+                </p>
+            </td>
+        </tr>
+    </table>
+@endsection

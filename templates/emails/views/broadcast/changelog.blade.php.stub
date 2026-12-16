@@ -1,0 +1,95 @@
+{{--
+    Broadcast · Product Changelog / Release Notes ({{ viewPrefix }}.broadcast.changelog)
+    Variables:
+      - $version        (string|null) e.g. 'v1.4.0' or 'December 2026'
+      - $releaseTitle   (string)      Release heading
+      - $releaseDate    (string|null) Publication date
+      - $intro          (string)      Short release summary
+      - $changes        (array)       List of ['tag' => 'New'|'Improved'|'Fixed', 'title' => ..., 'description' => ...]
+      - $actionText     (string|null) Default: 'Read full changelog'
+      - $actionUrl      (string|null) Full changelog URL
+      - $unsubscribeUrl (string|null) Unsubscribe link
+--}}
+@php
+    $appName = $appName ?? config('app.name', 'Laravel');
+    $version = $version ?? 'v1.2.0';
+    $releaseTitle = $releaseTitle ?? "What's new in {$appName}";
+    $releaseDate = $releaseDate ?? now()->format('F Y');
+    $intro = $intro ?? 'Here is a quick digest of the latest improvements, new features, and fixes shipped to your workspace.';
+    $changes = $changes ?? [
+        ['tag' => 'New', 'title' => 'Pinnable sidebar navigation', 'description' => 'Pin frequently used screens to the top of your sidebar with automatic per-panel persistence.'],
+        ['tag' => 'Improved', 'title' => 'Top-layer floating overlays', 'description' => 'Dropdowns, selects, and date pickers now escape dialogs and scrollable containers without clipping.'],
+        ['tag' => 'Fixed', 'title' => 'Instant remote loading states', 'description' => 'Server-side select and autocomplete panels now show immediate feedback while fetching options.'],
+    ];
+    $actionText = array_key_exists('actionText', get_defined_vars()) ? $actionText : 'Read full changelog';
+    $actionUrl = array_key_exists('actionUrl', get_defined_vars()) ? $actionUrl : '#';
+    $unsubscribeUrl = $unsubscribeUrl ?? '#unsubscribe';
+    $preheader = $preheader ?? "{$releaseTitle} ({$version}) — {$releaseDate}.";
+@endphp
+
+@extends('{{ viewPrefix }}.layout')
+
+@section('subject', $releaseTitle)
+
+@section('content')
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;">
+        <tr>
+            <td>
+                @if ($version)
+                    <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#18181b;font-size:11px;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding:4px 9px;border-radius:6px;">
+                        {{ $version }}
+                    </span>
+                @endif
+            </td>
+            @if ($releaseDate)
+                <td align="right" class="email-muted" style="font-size:12px;color:#71717a;">
+                    {{ $releaseDate }}
+                </td>
+            @endif
+        </tr>
+    </table>
+
+    <h1 class="email-text" style="margin:0 0 10px 0;font-size:21px;font-weight:600;line-height:1.3;letter-spacing:-0.02em;color:#09090b;">
+        {{ $releaseTitle }}
+    </h1>
+
+    <p class="email-secondary" style="margin:0 0 24px 0;font-size:14px;line-height:1.65;color:#52525b;">
+        {{ $intro }}
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+        @foreach ($changes as $index => $change)
+            <tr>
+                <td class="{{ $index > 0 ? 'email-divider' : '' }}" style="{{ $index > 0 ? 'border-top:1px solid #e4e4e7;padding-top:16px;' : '' }}{{ ! $loop->last ? 'padding-bottom:16px;' : '' }}">
+                    @if (! empty($change['tag']))
+                        <p style="margin:0 0 6px 0;">
+                            <span class="email-badge" style="display:inline-block;background-color:#f4f4f5;color:#3f3f46;font-size:10px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;padding:3px 7px;border-radius:5px;">
+                                {{ $change['tag'] }}
+                            </span>
+                        </p>
+                    @endif
+                    <p class="email-text" style="margin:0 0 4px 0;font-size:14px;font-weight:600;line-height:1.4;color:#09090b;">
+                        {{ $change['title'] ?? '' }}
+                    </p>
+                    @if (! empty($change['description']))
+                        <p class="email-secondary" style="margin:0;font-size:13px;line-height:1.6;color:#52525b;">
+                            {{ $change['description'] }}
+                        </p>
+                    @endif
+                </td>
+            </tr>
+        @endforeach
+    </table>
+
+    @if ($actionText && $actionUrl)
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+                <td>
+                    <a href="{{ $actionUrl }}" target="_blank" rel="noopener noreferrer" class="email-btn" style="display:inline-block;background-color:#09090b;color:#ffffff;font-size:14px;font-weight:500;line-height:1;text-decoration:none;padding:12px 22px;border-radius:9px;">
+                        {{ $actionText }}
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
+@endsection
