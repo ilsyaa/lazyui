@@ -328,11 +328,7 @@ const parseDomColumns = (tableEl, userConfig) => {
         const raw = th.getAttribute('data-dt-col-config');
         const col = raw ? JSON.parse(raw) : {};
         const tpl = th.querySelector('template[data-dt-col-template]');
-        let templateHtml = null;
-        if (tpl) {
-            templateHtml = tpl.innerHTML;
-            tpl.remove();
-        }
+        const templateHtml = tpl ? tpl.innerHTML : null;
 
         const customFn = registered[col.name] || registered[col.data];
         if (typeof customFn === 'function') {
@@ -418,10 +414,9 @@ const prepareExpandableMarkup = (tableEl, userConfig) => {
         }
     }
     if (!userConfig.expandable) return;
-    if (tableEl.querySelector('thead [data-dt-expand-col]')) return;
 
     const headRow = tableEl.querySelector('thead tr');
-    if (headRow) {
+    if (headRow && !tableEl.querySelector('thead [data-dt-expand-col]')) {
         const th = document.createElement('th');
         th.className = 'w-9';
         th.setAttribute('data-dt-expand-col', '1');
@@ -450,6 +445,7 @@ const prepareExpandableMarkup = (tableEl, userConfig) => {
         }
     } else {
         tableEl.querySelectorAll('tbody tr').forEach((tr) => {
+            if (tr.querySelector(':scope > td.dt-expand-cell')) return;
             const td = document.createElement('td');
             td.className = 'w-9 dt-expand-cell';
             td.innerHTML = renderExpandButton();
@@ -460,10 +456,9 @@ const prepareExpandableMarkup = (tableEl, userConfig) => {
 
 const prepareSelectableMarkup = (tableEl, userConfig) => {
     if (!userConfig.selectable) return;
-    if (tableEl.querySelector('thead [data-dt-select-all]')) return;
 
     const headRow = tableEl.querySelector('thead tr');
-    if (headRow) {
+    if (headRow && !tableEl.querySelector('thead [data-dt-select-all]')) {
         const th = document.createElement('th');
         th.className = 'w-10';
         th.setAttribute('data-orderable', 'false');
@@ -498,12 +493,87 @@ const prepareSelectableMarkup = (tableEl, userConfig) => {
         }
     } else {
         tableEl.querySelectorAll('tbody tr').forEach((tr, idx) => {
+            if (tr.querySelector(':scope > td.dt-select-cell')) return;
             const id = getRowIdentifier(tr, idx);
             tr.setAttribute('data-row-id', id);
             const td = document.createElement('td');
             td.className = 'w-10 dt-select-cell';
             td.innerHTML = renderLazyCheckbox('data-dt-select-row', id, `Select row ${id}`);
             tr.prepend(td);
+        });
+    }
+};
+
+const resetStaleTableMarkup = (tableEl, userConfig = {}) => {
+    if (!(tableEl instanceof HTMLTableElement)) return;
+
+    // If Livewire wire:navigate or bfcache restored a snapshot captured while DataTables was mounted,
+    // unwrap the stale .dt-container so DataTables initializes cleanly from the original table element.
+    const staleContainer = tableEl.closest('.dt-container');
+    if (staleContainer && staleContainer.parentNode) {
+        staleContainer.parentNode.insertBefore(tableEl, staleContainer);
+        staleContainer.remove();
+    }
+
+    tableEl.classList.remove('dataTable');
+    tableEl.removeAttribute('data-dt-loading');
+    tableEl.style.removeProperty('width');
+    tableEl.querySelectorAll(':scope > colgroup').forEach((cg) => cg.remove());
+
+    // Remove injected column search row and empty tfoot created for it
+    tableEl.querySelectorAll('tr.dt-col-search-row').forEach((row) => row.remove());
+    const tfoot = tableEl.querySelector(':scope > tfoot');
+    if (tfoot && tfoot.children.length === 0) {
+        tfoot.remove();
+    }
+
+    // Remove injected selectable & expandable header cells and unwrap DataTables header spans
+    tableEl.querySelectorAll('thead tr:first-child th').forEach((th) => {
+        if (th.hasAttribute('data-dt-expand-col') || th.querySelector('[data-dt-select-all]')) {
+            th.remove();
+            return;
+        }
+        const titleSpan = th.querySelector(':scope > .dt-column-title');
+        if (titleSpan) {
+            while (titleSpan.firstChild) {
+                th.insertBefore(titleSpan.firstChild, titleSpan);
+            }
+            titleSpan.remove();
+        }
+        th.querySelectorAll(':scope > .dt-column-order').forEach((el) => el.remove());
+        th.classList.remove(
+            'dt-orderable-asc',
+            'dt-orderable-desc',
+            'dt-orderable-none',
+            'dt-ordering-asc',
+            'dt-ordering-desc',
+            'dt-type-numeric',
+            'dt-type-date',
+        );
+        th.removeAttribute('aria-sort');
+        th.removeAttribute('aria-label');
+        th.removeAttribute('tabindex');
+        th.removeAttribute('data-dt-column');
+        th.removeAttribute('colspan');
+        th.removeAttribute('rowspan');
+        th.style.removeProperty('width');
+    });
+
+    const tbody = tableEl.querySelector(':scope > tbody');
+    if (!tbody) return;
+
+    if (userConfig.ajax || userConfig.serverSide) {
+        tbody.innerHTML = '';
+    } else {
+        tbody.querySelectorAll(':scope > tr.dt-child-row').forEach((tr) => tr.remove());
+        tbody.querySelectorAll(':scope > tr').forEach((tr) => {
+            if (tr.querySelector(':scope > td.dt-empty')) {
+                tr.remove();
+                return;
+            }
+            tr.classList.remove('dt-row-expanded', 'odd', 'even');
+            tr.removeAttribute('data-selected');
+            tr.querySelectorAll(':scope > td.dt-select-cell, :scope > td.dt-expand-cell').forEach((td) => td.remove());
         });
     }
 };
@@ -1041,6 +1111,7 @@ const initDataTable = (tableEl) => {
     const configAttr = tableEl.getAttribute('data-dt-config');
     const userConfig = configAttr ? JSON.parse(configAttr) : {};
 
+    resetStaleTableMarkup(tableEl, userConfig);
     parseDomColumns(tableEl, userConfig);
     resolveNamedOrder(userConfig);
     prepareExpandableMarkup(tableEl, userConfig);
@@ -1186,6 +1257,8 @@ const destroyAllDataTables = () => {
     document.querySelectorAll('table[data-lazy-datatable]').forEach((tableEl) => {
         const wrapper = tableEl.closest('.lazy-datatable') || tableEl;
         DataTableComponent.getInstance(wrapper)?.dispose();
+        const configAttr = tableEl.getAttribute('data-dt-config');
+        const userConfig = configAttr ? JSON.parse(configAttr) : {};
         const instance = instances.get(tableEl);
         if (instance) {
             instance.destroy(false);
@@ -1193,6 +1266,7 @@ const destroyAllDataTables = () => {
         } else if (DataTable.isDataTable(tableEl)) {
             new DataTable(tableEl).destroy(false);
         }
+        resetStaleTableMarkup(tableEl, userConfig);
     });
 };
 
