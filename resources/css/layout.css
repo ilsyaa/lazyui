@@ -373,6 +373,53 @@ main::-webkit-scrollbar-track {
     block-size: auto;
 }
 
+/* Pinnable Navigation Items (<x-lazy::layout.nav pinnable>) */
+.lazy-nav-pin-btn {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lazy-nav-pin-btn[aria-pressed="true"] {
+    color: var(--text-primary);
+}
+
+.lazy-nav-pin-btn[aria-pressed="true"] [data-pin-head] {
+    fill: currentColor;
+}
+
+.lazy-nav-pin-wrap:has(> .lazy-nav-pin-btn[aria-pressed="true"]):not(:has([data-lazy-nav-badge])) > .lazy-nav-pin-btn {
+    opacity: 0.45;
+    pointer-events: auto;
+}
+
+.lazy-nav-pin-wrap:hover > .lazy-nav-pin-btn,
+.lazy-nav-pin-wrap:focus-within > .lazy-nav-pin-btn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.lazy-nav-pin-wrap:hover [data-lazy-nav-badge],
+.lazy-nav-pin-wrap:focus-within [data-lazy-nav-badge] {
+    opacity: 0;
+}
+
+.lazy-nav-pin-wrap:hover > [data-lazy-nav-item],
+.lazy-nav-pin-wrap:focus-within > [data-lazy-nav-item],
+.lazy-nav-pin-wrap:has(> .lazy-nav-pin-btn[aria-pressed="true"]):not(:has([data-lazy-nav-badge])) > [data-lazy-nav-item] {
+    padding-right: 2.125rem;
+}
+
+@media (hover: none) {
+    .lazy-nav-pin-btn {
+        opacity: 0.55;
+        pointer-events: auto;
+    }
+
+    .lazy-nav-pin-wrap > [data-lazy-nav-item] {
+        padding-right: 2.125rem;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .lazy-nav-collapse::details-content {
         transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete;
@@ -409,9 +456,14 @@ main::-webkit-scrollbar-track {
     html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-badge],
     html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-chevron],
     html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-dot-trailing],
+    html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-nav-pin],
     html[sidebar-mode="minimal"] #lazy-sidebar [data-lazy-sidebar-brand] {
         opacity: 0;
         pointer-events: none;
+    }
+
+    html[sidebar-mode="minimal"] #lazy-sidebar .lazy-nav-pin-wrap > [data-lazy-nav-item] {
+        padding-right: 0.625rem;
     }
 
     html[sidebar-mode="minimal"] #lazy-sidebar details[data-lazy-nav-group]::details-content,

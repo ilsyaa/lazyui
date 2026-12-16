@@ -68,12 +68,44 @@ Add the `collapsible` attribute to `<x-lazy::layout.nav.group>` to create a togg
 
 ---
 
+## Pinnable Navigation Items
+
+Enable opt-in pin/unpin support on vertical sidebars with `pinnable`. Pinned items are stored in `localStorage` and mirrored into an auto-generated **Pinned** section at the top of `<nav>` (hidden automatically when empty, and permission-safe because only items present in the current DOM are rendered).
+
+```blade
+<x-lazy::layout.nav label="Main" pinnable pin-label="Pinned" :max-pins="6">
+    <x-lazy::layout.nav.group label="General">
+        {{-- Opt out a specific item --}}
+        <x-lazy::layout.nav.item href="/admin" :pinnable="false">
+            Dashboard
+        </x-lazy::layout.nav.item>
+
+        <x-lazy::layout.nav.item href="/admin/orders" badge="12">
+            Orders
+        </x-lazy::layout.nav.item>
+
+        {{-- Explicit stable pin ID --}}
+        <x-lazy::layout.nav.item href="/admin/reports?range=30d" pin-id="reports">
+            Reports
+        </x-lazy::layout.nav.item>
+    </x-lazy::layout.nav.group>
+</x-lazy::layout.nav>
+```
+
+---
+
 ## Props
 
 ### `<x-lazy::layout.nav>`
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `label` | `string` | `'Navigation'` | Value of `aria-label` for `<nav>` accessibility. |
+| `orientation` | `string` | `'vertical'` | `'vertical'` or `'horizontal'`. |
+| `hoverGlide` | `bool` | `true` | Enables the sliding hover background indicator. |
+| `pinnable` | `bool` | `false` | Opt-in pin/unpin buttons and auto-managed `Pinned` section (vertical only). |
+| `pinLabel` | `string` | `'Pinned'` | Heading text for the pinned section. |
+| `pinStorageKey` | `string\|null` | `auto` | Custom `localStorage` key (defaults to `lazy_nav_pins:<slug(label)>`). |
+| `maxPins` | `int` | `6` | Maximum number of pinned items allowed. |
 
 ### `<x-lazy::layout.nav.group>`
 | Prop | Type | Default | Description |
@@ -89,6 +121,23 @@ Add the `collapsible` attribute to `<x-lazy::layout.nav.group>` to create a togg
 | `href` | `string` | `'#'` | Destination URL for the link. |
 | `active` | `bool` | `false` | Marks the item as the active page (`aria-current="page"`). |
 | `badge` | `string\|int\|null` | `null` | Small numeric/text badge on the right side of the item. |
+| `pinnable` | `bool\|null` | `null` | Inherits parent `<x-lazy::layout.nav>` by default; set `:pinnable="false"` to exclude an item. |
+| `pinId` | `string\|null` | `null` | Stable pin identifier (auto-derived from normalized `href`; required for `as="button"` items). |
+
+---
+
+## JavaScript API & Events (`window.LazyNav`)
+
+```js
+LazyNav.getPins();                       // ['orders', '/admin/users']
+LazyNav.pin(null, 'reports');            // Pin by ID on the first pinnable nav
+LazyNav.unpin('main-nav', 'reports');    // Unpin on a specific nav ID or storage key
+LazyNav.togglePin('main-nav', 'reports');
+LazyNav.clearPins('main-nav');
+```
+
+* `lazy-nav-pin-change` — Dispatched on `<nav>` when pins change (`{ pins, action, pinId, storageKey }`).
+* `lazy-nav-pin-limit` — Dispatched on `<nav>` when the user tries to pin beyond `maxPins` (`{ max, pins, pinId, storageKey }`).
 
 ---
 
