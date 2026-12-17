@@ -43,7 +43,7 @@
         <summary data-lazy-nav-summary title="{{ $label }}" class="relative z-10 flex cursor-pointer list-none items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-secondary transition-colors select-none hover:text-primary">
             <span class="flex min-w-0 items-center gap-2.5">
                 @isset($icon)
-                    <span class="inline-flex size-4 shrink-0 items-center justify-center text-secondary group-hover/nav-group:text-primary [&>svg]:size-full">{{ $icon }}</span>
+                    <span data-lazy-nav-icon class="inline-flex size-4 shrink-0 items-center justify-center text-secondary group-hover/nav-group:text-primary [&>svg]:size-full">{{ $icon }}</span>
                 @endisset
 
                 <span data-lazy-nav-label class="truncate font-medium">{{ $label }}</span>

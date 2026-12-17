@@ -374,9 +374,29 @@ main::-webkit-scrollbar-track {
 }
 
 /* Pinnable Navigation Items (<x-lazy::layout.nav pinnable>) */
+.lazy-nav-pin-wrap > [data-lazy-nav-item] {
+    transition:
+        color 150ms ease,
+        background-color 150ms ease,
+        padding-right 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lazy-nav-pin-wrap [data-lazy-nav-badge] {
+    transform-origin: right center;
+    transition:
+        opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .lazy-nav-pin-btn {
     opacity: 0;
     pointer-events: none;
+    transform: scale(0.88);
+    transition:
+        opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 150ms ease,
+        background-color 150ms ease;
 }
 
 .lazy-nav-pin-btn[aria-pressed="true"] {
@@ -390,21 +410,24 @@ main::-webkit-scrollbar-track {
 .lazy-nav-pin-wrap:has(> .lazy-nav-pin-btn[aria-pressed="true"]):not(:has([data-lazy-nav-badge])) > .lazy-nav-pin-btn {
     opacity: 0.45;
     pointer-events: auto;
+    transform: scale(1);
 }
 
 .lazy-nav-pin-wrap:hover > .lazy-nav-pin-btn,
 .lazy-nav-pin-wrap:focus-within > .lazy-nav-pin-btn {
     opacity: 1;
     pointer-events: auto;
+    transform: scale(1);
 }
 
 .lazy-nav-pin-wrap:hover [data-lazy-nav-badge],
 .lazy-nav-pin-wrap:focus-within [data-lazy-nav-badge] {
     opacity: 0;
+    transform: scale(0.88);
 }
 
-.lazy-nav-pin-wrap:hover > [data-lazy-nav-item],
-.lazy-nav-pin-wrap:focus-within > [data-lazy-nav-item],
+.lazy-nav-pin-wrap:not(:has([data-lazy-nav-badge])):hover > [data-lazy-nav-item],
+.lazy-nav-pin-wrap:not(:has([data-lazy-nav-badge])):focus-within > [data-lazy-nav-item],
 .lazy-nav-pin-wrap:has(> .lazy-nav-pin-btn[aria-pressed="true"]):not(:has([data-lazy-nav-badge])) > [data-lazy-nav-item] {
     padding-right: 2.125rem;
 }
@@ -413,10 +436,19 @@ main::-webkit-scrollbar-track {
     .lazy-nav-pin-btn {
         opacity: 0.55;
         pointer-events: auto;
+        transform: scale(1);
     }
 
-    .lazy-nav-pin-wrap > [data-lazy-nav-item] {
+    .lazy-nav-pin-wrap:not(:has([data-lazy-nav-badge])) > [data-lazy-nav-item] {
         padding-right: 2.125rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lazy-nav-pin-wrap > [data-lazy-nav-item],
+    .lazy-nav-pin-wrap [data-lazy-nav-badge],
+    .lazy-nav-pin-btn {
+        transition: none !important;
     }
 }
 
