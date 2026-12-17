@@ -2,6 +2,20 @@
 
 All notable changes to `velixs/lazyui` will be documented in this file.
 
+## v1.1.0 - 2026-12-17
+
+### Added
+- **Email Templates (`php artisan lazy:template emails`):** Added 19 plug-and-play monochrome Blade email templates + shared email-client-safe layout (`auth/`, `team/`, `billing/`, `broadcast/`) with interactive docs previewer.
+- **Pinnable Navigation Items (`<x-lazy::layout.nav pinnable>`):** Opt-in sidebar item pinning with `pin-id`, `pin-label`, `max-pins`, `localStorage` persistence, and `window.LazyNav` JS API.
+- **Remote Loading States & Search Polish (`select` & `autocomplete`):** Added `loadingText`, `emptyText`, and clear-search support for async remote option loading, plus a redesigned inset search bar on `select`.
+- **Top-Layer Floating Manager (`core/floating.js`):** Added native `popover="manual"` Top Layer positioning across floating components (`select`, `autocomplete`, `date-picker`, `time-picker`, `color-picker`, `dropdown`, `popover`, `context-menu`, `dialog`, `sheet`, `toast`, `tiptap`, `tiptap-document`, `datatable`).
+- **Landing & Docs Updates:** Redesigned welcome showcase with interactive component workbench, SEO meta tags, Open Graph image, and updated skill references (`emails.md`, `nav.md`, `select.md`, `autocomplete.md`).
+
+### Fixed
+- **Pinnable Nav Polish (`layout.css`, `group.blade.php`):** Synchronized hover transitions for badge fade-out and pin button reveal without layout shift, fixed Tailwind v4 `translate` vertical centering on `.lazy-nav-pin-btn`, and added `data-lazy-nav-icon` to collapsible group summaries so pinned sub-items inherit their parent group icon.
+- **DataTables (`datatable.js`):** Fixed `tn/18: Incorrect column count` error on browser Back navigation after `wire:navigate` by resetting stale DataTable markup during cleanup and re-initialization.
+- **Floating Overlay Clipping:** Prevented dropdowns, selects, and pickers from being clipped inside `<x-lazy::dialog>`, `<x-lazy::sheet>`, and `overflow-hidden` containers.
+
 ## v1.0.0 - 2026-12-14
 
 Initial public release of **LazyUI** (`velixs/lazyui`) for Laravel, Tailwind CSS v4, and Vanilla JS.
