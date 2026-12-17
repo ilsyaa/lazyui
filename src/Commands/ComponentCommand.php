@@ -26,7 +26,7 @@ class ComponentCommand extends Command implements PromptsForMissingInput
         {--silent : Silent mode.}
         {--no-npm : Skip installing npm dependencies.}';
 
-    protected $availableComponents = ['accordion', 'alert', 'autocomplete', 'avatar', 'badge', 'breadcrumb', 'button', 'callout', 'card', 'chart', 'checkbox', 'color-picker', 'command', 'context-menu', 'datatable', 'date-picker', 'dialog', 'dropdown', 'filepond', 'form', 'input', 'layout', 'number-input', 'otp-input', 'pagination', 'popover', 'radio', 'repeater', 'select', 'sheet', 'slider', 'stat', 'steps', 'switch', 'table', 'tabs', 'textarea', 'time-picker', 'timeline', 'tiptap', 'tiptap-document', 'toast'];
+    protected $availableComponents = ['accordion', 'alert', 'autocomplete', 'avatar', 'avatar-upload', 'badge', 'breadcrumb', 'button', 'callout', 'card', 'chart', 'checkbox', 'color-picker', 'command', 'context-menu', 'datatable', 'date-picker', 'dialog', 'dropdown', 'filepond', 'form', 'input', 'layout', 'number-input', 'otp-input', 'pagination', 'popover', 'radio', 'repeater', 'select', 'sheet', 'slider', 'stat', 'steps', 'switch', 'table', 'tabs', 'textarea', 'time-picker', 'timeline', 'tiptap', 'tiptap-document', 'toast'];
 
     /**
      * External npm dependencies required by specific components.

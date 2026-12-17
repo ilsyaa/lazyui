@@ -82,7 +82,7 @@ if (steps) {
 
 - **Do NOT invent or call static shortcuts** like `LazySteps.next(id)`, `LazySelect.setValue(id, v)`, `LazyDatePicker.getValue(id)`, `LazyForm('id')`, `LazyChart.update(id, ...)`, `LazyDataTable.reload(id)`, `LazyTiptap.getHTML(id)`, or `LazyFileUpload.getPond(id)` — those static methods do not exist. Always call `LazyX.get(id)?.method()` and `LazyX.get(id)?.on(...)`.
 - **100% consistent across all categories:**
-  - **Display & Input:** `LazySteps.get(id)`, `LazyRepeater.get(id)`, `LazyStat.get(id)`, `LazyTimeline.get(id)`, `LazyTabs.get(id)`, `LazyAccordion.get(id)`, `LazyAutocomplete.get(id)`, `LazySelect.get(id)`, `LazyColorPicker.get(id)`, `LazyDatePicker.get(id)`, `LazyTimePicker.get(id)`, `LazySlider.get(id)`, `LazyNumberInput.get(id)`, `LazyOtpInput.get(id)`, `LazyForm.get(id)` (plus `LazyForm.resetAll()`).
+  - **Display & Input:** `LazySteps.get(id)`, `LazyRepeater.get(id)`, `LazyStat.get(id)`, `LazyTimeline.get(id)`, `LazyTabs.get(id)`, `LazyAccordion.get(id)`, `LazyAutocomplete.get(id)`, `LazyAvatarUpload.get(id)`, `LazySelect.get(id)`, `LazyColorPicker.get(id)`, `LazyDatePicker.get(id)`, `LazyTimePicker.get(id)`, `LazySlider.get(id)`, `LazyNumberInput.get(id)`, `LazyOtpInput.get(id)`, `LazyForm.get(id)` (plus `LazyForm.resetAll()`).
   - **Overlay:** `LazyCommand.get(id)`, `LazyContextMenu.get(id)`, `LazyDialog.get(id)`, `LazySheet.get(id)`, `LazyPopover.get(id)`, `LazyDropdown.get(id)` (simple overlays keep `open`/`close`/`toggle`/`closeAll` aliases alongside `.get(id)`).
   - **External wrappers:** `LazyX.get(id)` always returns the LazyUI wrapper (with `.on()` and LazyUI methods), while the underlying native library instance lives on a dedicated property:
     - `LazyFileUpload.get(id)?.pond` (FilePond)
@@ -133,6 +133,7 @@ Read the relevant reference file before using complex props or JS APIs:
 
 ### Input & Form
 - [Autocomplete](references/components/input/autocomplete.md) — `<x-lazy::autocomplete>`
+- [Avatar Upload](references/components/input/avatar-upload.md) — `<x-lazy::avatar-upload>` & `window.LazyAvatarUpload`
 - [Checkbox](references/components/input/checkbox.md) — `<x-lazy::checkbox>`
 - [Color Picker](references/components/input/color-picker.md) — `<x-lazy::color-picker>`
 - [Date Picker](references/components/input/date-picker.md) — `<x-lazy::date-picker>`

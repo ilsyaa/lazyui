@@ -2,6 +2,13 @@
 
 All notable changes to `velixs/lazyui` will be documented in this file.
 
+## v1.1.1 - 2026-12-17
+
+### Added
+- **Avatar Upload Component (`<x-lazy::avatar-upload>`):** Added zero-dependency avatar and workspace icon upload component (`php artisan lazy:component avatar-upload`) with instant client-side preview, drag & drop, initials fallback, `default` and `compact` variants, `circle`/`square` shapes, adaptive input surface styling (`shadow`, `border`, `flat`), secondary upload button, Motion spring transitions, and `window.LazyAvatarUpload` JS API.
+- **Multi-Mode Upload Support:** Supports Standard Laravel Forms (with automatic `remove_{name}` hidden flag), Livewire `wire:model` (`lw.upload` / `lw.removeUpload`), and direct S3/R2 Presigned PUT uploads (`presignUrl`) with circular SVG progress ring, indeterminate spinner, and button `Uploading...` (`uploadingLabel`) loading state.
+- **Docs & Skill References:** Added `/docs/input/avatar-upload` specification, interactive live presigned upload demo (`/docs/demo/presign`), and AI skill reference (`references/components/input/avatar-upload.md`).
+
 ## v1.1.0 - 2026-12-17
 
 ### Added

@@ -1,0 +1,118 @@
+/* Avatar Upload Component — Adaptive input surface & fluid micro-interactions */
+.lazy-avatar-frame {
+    border: var(--control-border);
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-elevated) 60%, transparent));
+    box-shadow:
+        var(--control-shadow),
+        0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
+    transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 200ms ease,
+        opacity 180ms ease;
+}
+
+html[theme-style="border"] .lazy-avatar-frame {
+    background-color: light-dark(var(--bg-card), color-mix(in oklab, var(--bg-canvas) 50%, transparent));
+    box-shadow: none;
+}
+
+html[theme-style="flat"] .lazy-avatar-frame {
+    background-color: color-mix(in oklab, var(--bg-elevated) 75%, transparent);
+    box-shadow: none;
+}
+
+.lazy-avatar-frame:not(:disabled)[data-hovered="true"],
+.lazy-avatar-frame:not(:disabled):focus-visible {
+    border-color: var(--border-strong);
+}
+
+.lazy-avatar-frame:not(:disabled):active {
+    transform: scale(0.96);
+}
+
+.lazy-avatar-frame:focus-visible {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 12%, transparent);
+}
+
+.lazy-avatar-frame[data-dragging="true"] {
+    transform: scale(1.05);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent-primary) 16%, transparent);
+}
+
+[data-lazy-avatar-upload][data-invalid] .lazy-avatar-frame {
+    border-color: var(--status-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-danger) 14%, transparent);
+}
+
+.lazy-avatar-img {
+    transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease;
+}
+
+.lazy-avatar-frame:not(:disabled)[data-hovered="true"] .lazy-avatar-img,
+.lazy-avatar-frame[data-dragging="true"] .lazy-avatar-img {
+    transform: scale(1.06);
+}
+
+.lazy-avatar-hover {
+    backdrop-filter: blur(2px);
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lazy-avatar-hover svg {
+    transform: scale(0.84);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lazy-avatar-frame:not(:disabled)[data-hovered="true"] .lazy-avatar-hover,
+.lazy-avatar-frame:not(:disabled):focus-visible .lazy-avatar-hover,
+.lazy-avatar-frame[data-dragging="true"] .lazy-avatar-hover {
+    opacity: 1;
+}
+
+.lazy-avatar-frame:not(:disabled)[data-hovered="true"] .lazy-avatar-hover svg,
+.lazy-avatar-frame:not(:disabled):focus-visible .lazy-avatar-hover svg,
+.lazy-avatar-frame[data-dragging="true"] .lazy-avatar-hover svg {
+    transform: scale(1);
+}
+
+[data-lazy-avatar-upload][data-uploading="true"] .lazy-avatar-hover {
+    opacity: 0 !important;
+}
+
+.lazy-avatar-progress {
+    backdrop-filter: blur(3px);
+}
+
+[data-lazy-avatar-upload][data-uploading="true"] .lazy-avatar-frame {
+    cursor: wait;
+    border-color: var(--accent-primary);
+}
+
+.lazy-avatar-progress-svg[data-indeterminate="true"] {
+    animation: lazy-avatar-spin 0.85s linear infinite;
+}
+
+@keyframes lazy-avatar-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lazy-avatar-frame,
+    .lazy-avatar-img,
+    .lazy-avatar-hover,
+    .lazy-avatar-hover svg,
+    .lazy-avatar-progress-svg[data-indeterminate="true"] {
+        transition: none !important;
+        transform: none !important;
+        animation: none !important;
+    }
+}
